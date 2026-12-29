@@ -43,24 +43,41 @@
     <!-- Main Content -->
     <main class="flex-1 px-4 py-3 pb-24 space-y-4">
       <!-- Interactive Controls -->
-      <section id="control-panel" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3.5">
-        <div>
-          <div class="flex items-center justify-between text-xs mb-2">
-            <span class="font-semibold">보유·예측 기간 (1~10주)</span>
-            <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400">4주 (20영업일)</span>
+      <section id="control-panel" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+        <div class="flex items-stretch gap-2.5">
+          <div class="flex-1 min-w-0 space-y-3">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-semibold">보유·예측 기간 (1~10주)</span>
+                <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400">4주 (20영업일)</span>
+              </div>
+              <div id="week-chips" class="grid grid-cols-5 gap-1"></div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold">최소 상승 확률 기준</span>
+                <span id="prob-badge" class="font-mono font-bold tabular-nums text-sky-400">≥ 55%</span>
+              </div>
+              <input id="prob-slider" type="range" min="50" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums font-mono">
+                <span>50%</span><span>55%</span><span>60%</span><span>65%</span><span>70%</span><span>75%</span>
+              </div>
+            </div>
           </div>
-          <div id="week-chips" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+
+          <button id="btn-apply-filter" type="button" class="shrink-0 w-[68px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer px-1">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span>업데이트</span>
+          </button>
         </div>
 
-        <div class="pt-2 border-t border-slate-800">
-          <div class="flex items-center justify-between text-xs mb-1.5">
-            <span class="font-semibold">최소 상승 확률 기준</span>
-            <span id="prob-badge" class="font-mono font-bold tabular-nums text-sky-400">≥ 55%</span>
-          </div>
-          <input id="prob-slider" type="range" min="50" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
-          <div class="flex justify-between text-xs text-slate-400 mt-1 tabular-nums">
-            <span>50%</span><span>55%</span><span>65%+</span>
-          </div>
+        <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
+          <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
+          <span id="dirty-hint" class="hidden text-amber-400 font-semibold">변경됨 · 업데이트 클릭</span>
         </div>
       </section>
 
@@ -68,7 +85,7 @@
       <section id="tab-signals" class="space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold">오늘의 추천 시그널 <span id="signal-count" class="text-sky-400 font-mono"></span></h2>
-          <span class="text-xs text-slate-400">체결 후 보유종목에 기록</span>
+          <span class="text-xs text-slate-400">클릭 시 상세 / 보유종목 추가</span>
         </div>
         <div id="signal-list" class="space-y-3"></div>
         <div id="empty-state" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-2">
@@ -81,22 +98,28 @@
       <section id="tab-positions" class="hidden space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold">내 보유종목 <span id="pos-count" class="text-sky-400 font-mono"></span></h2>
-          <button id="btn-open-add-pos" class="text-xs px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-semibold">+ 매수 기록</button>
+          <button id="btn-open-add-pos" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold cursor-pointer">+ 추가</button>
         </div>
-        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 grid grid-cols-2 gap-3 text-xs">
-          <div>
-            <div class="text-slate-400">총 매입금액</div>
-            <div id="pos-total-cost" class="text-base font-bold tabular-nums mt-0.5">0원</div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="text-slate-400">총 매입금액</div>
+              <div id="pos-total-cost" class="text-sm font-bold tabular-nums mt-0.5">0원</div>
+            </div>
+            <div class="text-right">
+              <div class="text-slate-400">총 평가금액</div>
+              <div id="pos-total-val" class="text-sm font-bold tabular-nums mt-0.5">0원</div>
+            </div>
           </div>
-          <div class="text-right">
-            <div class="text-slate-400">평가손익 (수익률)</div>
-            <div id="pos-total-pnl" class="text-base font-bold tabular-nums mt-0.5">0원 (0.0%)</div>
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+            <span class="text-slate-400">총 평가손익 (수익률)</span>
+            <span id="pos-total-pnl" class="text-base font-bold tabular-nums text-slate-100">0원 (0.00%)</span>
           </div>
         </div>
         <div id="positions-list" class="space-y-3"></div>
         <div id="positions-empty" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-2">
-          <div class="text-sm font-bold">기록된 보유종목이 없습니다</div>
-          <p class="text-xs text-slate-400">미래에셋에서 체결한 실제 매수단가를 입력하면 손절가·익절가가 자동 계산됩니다.</p>
+          <div class="text-sm font-bold">저장된 보유종목이 없습니다</div>
+          <p class="text-xs text-slate-400">우측 상단 <strong>+ 추가</strong> 버튼으로 종목·매수단가·수량을 입력하면 현재 평가손익과 손절가·익절가가 자동 계산됩니다.</p>
         </div>
       </section>
 
@@ -166,7 +189,7 @@
             <div class="flex items-center gap-2"><h3 id="m-name" class="text-base font-bold"></h3><span id="m-code" class="text-xs font-mono text-slate-400"></span></div>
             <p id="m-sector" class="text-xs text-slate-400 mt-0.5"></p>
           </div>
-          <button id="m-close" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800">닫기</button>
+          <button id="m-close" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 cursor-pointer">닫기</button>
         </div>
         <div class="grid grid-cols-3 gap-2 text-xs">
           <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
@@ -192,47 +215,167 @@
           <div class="flex justify-between text-slate-400 font-mono"><span>-4주</span><span>-3주</span><span>-2주</span><span>-1주</span><span>오늘</span></div>
         </div>
         <ul id="m-reasons" class="list-disc pl-4 space-y-1 text-xs text-slate-300"></ul>
-        <button id="m-record-buy" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-semibold">실제 매수단가 기록하기</button>
+        <button id="m-record-buy" type="button" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer">+ 보유종목에 추가</button>
       </div>
     </div>
 
     <!-- Add Position Modal -->
     <div id="add-pos-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end justify-center">
-      <div class="w-full max-w-md rounded-t-3xl bg-slate-900 border-t border-slate-800 p-5 space-y-3.5 text-xs">
+      <div class="w-full max-w-md rounded-t-3xl bg-slate-900 border-t border-slate-800 p-5 space-y-3 text-xs">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold">실제 매수단가 기록</h3>
-          <button id="ap-close" class="px-2.5 py-1 rounded-lg bg-slate-800">닫기</button>
+          <h3 class="text-base font-bold">보유종목 추가</h3>
+          <button id="ap-close" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 cursor-pointer">닫기</button>
         </div>
-        <select id="ap-stock" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2"></select>
+
+        <label class="block space-y-1">
+          <span class="text-slate-400">종목 선택</span>
+          <select id="ap-stock" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-slate-100"></select>
+        </label>
+
+        <div id="ap-custom-wrap" class="hidden grid grid-cols-2 gap-2">
+          <label class="block space-y-1">
+            <span class="text-slate-400">종목명</span>
+            <input id="ap-custom-name" type="text" placeholder="예: 삼성전자" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-slate-100" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-slate-400">종목코드</span>
+            <input id="ap-custom-code" type="text" placeholder="예: 005930" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono text-slate-100" />
+          </label>
+        </div>
+
         <div class="grid grid-cols-2 gap-2">
-          <input id="ap-price" type="number" step="50" placeholder="실제 매수단가(원)" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
-          <input id="ap-qty" type="number" min="1" value="10" placeholder="수량(주)" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
+          <label class="block space-y-1">
+            <span class="text-slate-400">매수단가 (원)</span>
+            <input id="ap-price" type="number" min="1" step="1" placeholder="예: 318000" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono text-slate-100" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-slate-400">수량 (주)</span>
+            <input id="ap-qty" type="number" min="1" step="1" value="10" placeholder="수량(주)" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono text-slate-100" />
+          </label>
         </div>
+
         <div class="grid grid-cols-2 gap-2">
-          <input id="ap-weeks" type="number" min="1" max="10" value="4" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
-          <input id="ap-date" type="date" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
+          <label class="block space-y-1">
+            <span class="text-slate-400">목표 보유기간 (1~10주)</span>
+            <input id="ap-weeks" type="number" min="1" max="10" value="4" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono text-slate-100" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-slate-400">매수일</span>
+            <input id="ap-date" type="date" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono text-slate-100" />
+          </label>
         </div>
-        <button id="ap-save" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold">내 보유종목에 저장</button>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">예상 매입금액</span>
+            <span id="ap-preview-cost" class="font-mono font-semibold text-slate-200 tabular-nums">-</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">현재가 기준 평가손익</span>
+            <span id="ap-preview-pnl" class="font-mono font-bold tabular-nums text-slate-400">-</span>
+          </div>
+        </div>
+
+        <p id="ap-error" class="hidden text-rose-400 font-medium"></p>
+
+        <button id="ap-save" type="button" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold cursor-pointer">추가 및 저장</button>
       </div>
     </div>
 
-    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-100 text-slate-950 text-xs font-semibold">저장되었습니다</div>
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-100 text-slate-950 text-xs font-semibold flex items-center gap-2 shadow-lg whitespace-nowrap">
+      <span id="toast-msg">저장되었습니다</span>
+      <button id="toast-undo" type="button" class="hidden underline font-bold text-sky-700 cursor-pointer">되돌리기</button>
+    </div>
   </div>
 
   <script>
     const STORAGE_KEY = "kquant_pwa_positions_v1";
+    const SETTINGS_KEY = "kquant_pwa_settings_v1";
+    const CUSTOM_STOCK_VAL = "__custom__";
+
     let signalsData = null;
     let backtestData = null;
     let briefingData = null;
-    let state = { tab: "signals", horizonWeeks: 4, minProb: 55, selected: null, positions: [] };
+    let toastTimer = null;
+    let undoHandler = null;
+
+    let state = {
+      tab: "signals",
+      horizonWeeks: 4,
+      minProb: 55,
+      draftHorizonWeeks: 4,
+      draftMinProb: 55,
+      selected: null,
+      selectedModalWeeks: null,
+      positions: []
+    };
 
     const fmtNum = (n) => Math.round(n).toLocaleString("ko-KR");
     const fmtWon = (n) => Math.round(n / 50) * 50;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function fmtChange(chg, pct) {
       if (chg > 0) return { cls: "text-red-500", text: `▲ ${fmtNum(Math.abs(chg))} (+${pct.toFixed(2)}%)`, short: `▲ +${pct.toFixed(2)}%` };
       if (chg < 0) return { cls: "text-blue-500", text: `▼ ${fmtNum(Math.abs(chg))} (${pct.toFixed(2)}%)`, short: `▼ ${pct.toFixed(2)}%` };
       return { cls: "text-slate-400", text: "0 (0.00%)", short: "0.00%" };
+    }
+
+    function fmtPnl(pnl, pct) {
+      if (pnl > 0) return { cls: "text-red-500", text: `▲ +${fmtNum(pnl)}원 (+${pct.toFixed(2)}%)` };
+      if (pnl < 0) return { cls: "text-blue-500", text: `▼ ${fmtNum(pnl)}원 (${pct.toFixed(2)}%)` };
+      return { cls: "text-slate-300", text: "0원 (0.00%)" };
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const w = parseInt(parsed?.horizonWeeks, 10);
+        const p = parseInt(parsed?.minProb, 10);
+        if (Number.isInteger(w) && w >= 1 && w <= 10 && Number.isInteger(p) && p >= 50 && p <= 75) {
+          return { horizonWeeks: w, minProb: p };
+        }
+      } catch {}
+      return null;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          horizonWeeks: state.horizonWeeks,
+          minProb: state.minProb
+        }));
+      } catch {
+        showToast("설정 저장에 실패했습니다 (브라우저 저장소 확인)");
+      }
+    }
+
+    function loadPositions() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePositions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.positions));
+        return true;
+      } catch {
+        showToast("보유종목 저장에 실패했습니다 (브라우저 저장소 확인)");
+        return false;
+      }
     }
 
     function buildSparkline(pts, threshold, height = 48) {
@@ -252,17 +395,100 @@
       return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">${ticks}<line x1="${px}" y1="${toY(threshold).toFixed(1)}" x2="${W - px}" y2="${toY(threshold).toFixed(1)}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/><path d="${area}" fill="${color}" opacity="0.14"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2"/><circle cx="${toX(pts.length - 1).toFixed(1)}" cy="${toY(pts[pts.length - 1]).toFixed(1)}" r="3.2" fill="${color}"/></svg>`;
     }
 
-    function showToast(msg) {
+    function showToast(msg, onUndo = null) {
       const el = document.getElementById("toast");
-      el.textContent = msg;
+      const msgEl = document.getElementById("toast-msg");
+      const undoBtn = document.getElementById("toast-undo");
+      msgEl.textContent = msg;
+      undoHandler = onUndo;
+      undoBtn.classList.toggle("hidden", !onUndo);
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 1800);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+        undoHandler = null;
+      }, onUndo ? 3600 : 2000);
+    }
+
+    document.getElementById("toast-undo").onclick = () => {
+      if (undoHandler) {
+        const fn = undoHandler;
+        undoHandler = null;
+        fn();
+      }
+      document.getElementById("toast").classList.add("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+    };
+
+    function buildStockCardHTML({ idx, name, code, price, change, changePct, prob, weeks, hist, threshold, stopPct, targetPct, stopPrice, targetPrice, extraMiddleHtml = "", extraFooterHtml = "" }) {
+      const chg = fmtChange(change || 0, changePct || 0);
+      const hasProb = typeof prob === "number" && !Number.isNaN(prob);
+      const hasHist = Array.isArray(hist) && hist.length >= 2;
+      const delta = hasHist ? +(hist[hist.length - 1] - hist[0]).toFixed(1) : null;
+
+      const chartSection = hasHist
+        ? `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">지난 4주(20p) 확률 추이 · 점선 ${threshold}%</span>
+              <span class="font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}">${delta >= 0 ? "▲ +" : "▼ "}${delta}%p</span>
+            </div>
+            ${buildSparkline(hist, threshold, 48)}
+            <div class="flex justify-between text-xs text-slate-400 font-mono"><span>-4주</span><span>-3주</span><span>-2주</span><span>-1주</span><span>오늘</span></div>
+          </div>
+        `
+        : `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-3 text-center text-xs text-slate-400">
+            시그널 예측 데이터 없음 (직접 추가 종목)
+          </div>
+        `;
+
+      const stopSub = stopPrice != null ? `<div class="font-mono text-[11px] text-slate-400 mt-0.5">${fmtNum(stopPrice)}원</div>` : "";
+      const targetSub = targetPrice != null ? `<div class="font-mono text-[11px] text-slate-400 mt-0.5">${fmtNum(targetPrice)}원</div>` : "";
+
+      return `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-mono text-slate-400">#${idx + 1}</span>
+              <span class="text-sm font-bold">${escapeHtml(name)}</span>
+              <span class="text-xs font-mono text-slate-400">${escapeHtml(code)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1 text-xs tabular-nums flex-wrap">
+              <span class="font-bold text-sm">${fmtNum(price)}원</span>
+              <span class="font-mono font-semibold ${chg.cls}">${chg.text}</span>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-base font-bold font-mono tabular-nums ${hasProb ? "text-sky-400" : "text-slate-500"}">${hasProb ? `${prob.toFixed(1)}%` : "-"}</div>
+            <div class="text-xs text-slate-400">${weeks}주 예측</div>
+          </div>
+        </div>
+        ${extraMiddleHtml}
+        ${chartSection}
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-lg bg-slate-950 px-2.5 py-1.5">
+            <div class="flex items-center justify-between gap-1"><span class="text-slate-400">예상 손절폭</span><span class="font-mono font-semibold text-blue-500">-${stopPct}%</span></div>
+            ${stopSub}
+          </div>
+          <div class="rounded-lg bg-slate-950 px-2.5 py-1.5">
+            <div class="flex items-center justify-between gap-1"><span class="text-slate-400">예상 익절폭</span><span class="font-mono font-semibold text-red-500">+${targetPct}%</span></div>
+            ${targetSub}
+          </div>
+        </div>
+        ${extraFooterHtml}
+      `;
     }
 
     async function loadData() {
-      try {
-        state.positions = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      } catch { state.positions = []; }
+      state.positions = loadPositions();
+      const savedSettings = loadSettings();
+      if (savedSettings) {
+        state.horizonWeeks = savedSettings.horizonWeeks;
+        state.minProb = savedSettings.minProb;
+        state.draftHorizonWeeks = savedSettings.horizonWeeks;
+        state.draftMinProb = savedSettings.minProb;
+      }
 
       try {
         const [sRes, bRes, gRes] = await Promise.all([
@@ -272,9 +498,12 @@
         ]);
         if (sRes && sRes.ok) {
           signalsData = await sRes.json();
-          state.horizonWeeks = signalsData.config?.horizon_weeks || 4;
-          state.minProb = Math.round((signalsData.config?.min_probability || 0.55) * 100);
-          document.getElementById("prob-slider").value = state.minProb;
+          if (!savedSettings) {
+            state.horizonWeeks = signalsData.config?.horizon_weeks || 4;
+            state.minProb = Math.round((signalsData.config?.min_probability || 0.55) * 100);
+            state.draftHorizonWeeks = state.horizonWeeks;
+            state.draftMinProb = state.minProb;
+          }
           document.getElementById("data-mode-badge").textContent = "실시간 데이터";
         }
         if (bRes && bRes.ok) backtestData = await bRes.json();
@@ -282,6 +511,8 @@
       } catch (e) {
         document.getElementById("data-mode-badge").textContent = "데이터 대기중";
       }
+
+      document.getElementById("prob-slider").value = state.draftMinProb;
       renderAll();
     }
 
@@ -300,28 +531,63 @@
       fmtM("m-fx", m.usdkrw_ret_1d_pct);
     }
 
-    function renderWeekChips() {
+    function renderControls() {
       const wrap = document.getElementById("week-chips");
       wrap.innerHTML = "";
       for (let w = 1; w <= 10; w++) {
-        const active = w === state.horizonWeeks;
+        const active = w === state.draftHorizonWeeks;
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.textContent = `${w}주`;
         btn.className = active
-          ? "shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950"
-          : "shrink-0 px-3 py-1.5 rounded-lg text-xs bg-slate-950 text-slate-400 border border-slate-800";
-        btn.onclick = () => { state.horizonWeeks = w; renderAll(); };
+          ? "py-1.5 px-0.5 rounded-lg text-[11px] font-bold bg-sky-500 text-slate-950 cursor-pointer"
+          : "py-1.5 px-0.5 rounded-lg text-[11px] bg-slate-950 text-slate-400 border border-slate-800 hover:border-slate-600 cursor-pointer";
+        btn.onclick = () => {
+          state.draftHorizonWeeks = w;
+          renderControls();
+        };
         wrap.appendChild(btn);
       }
-      document.getElementById("horizon-badge").textContent = `${state.horizonWeeks}주 (${state.horizonWeeks * 5}영업일)`;
-      document.getElementById("prob-badge").textContent = `≥ ${state.minProb}%`;
+
+      document.getElementById("prob-slider").value = state.draftMinProb;
+      document.getElementById("horizon-badge").textContent = `${state.draftHorizonWeeks}주 (${state.draftHorizonWeeks * 5}영업일)`;
+      document.getElementById("prob-badge").textContent = `≥ ${state.draftMinProb}%`;
+      document.getElementById("applied-summary").textContent = `${state.horizonWeeks}주 · ≥ ${state.minProb}%`;
+
+      const isDirty = state.draftHorizonWeeks !== state.horizonWeeks || state.draftMinProb !== state.minProb;
+      const applyBtn = document.getElementById("btn-apply-filter");
+      document.getElementById("dirty-hint").classList.toggle("hidden", !isDirty);
+
+      if (isDirty) {
+        applyBtn.className = "shrink-0 w-[68px] rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer px-1 shadow-lg shadow-sky-500/20";
+      } else {
+        applyBtn.className = "shrink-0 w-[68px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer px-1";
+      }
+    }
+
+    function applyFilterSettings() {
+      const changed = state.draftHorizonWeeks !== state.horizonWeeks || state.draftMinProb !== state.minProb;
+      state.horizonWeeks = state.draftHorizonWeeks;
+      state.minProb = state.draftMinProb;
+      saveSettings();
+      renderControls();
+      renderSignals();
+      renderPositions();
+      renderNotify();
+      showToast(changed
+        ? `적용·저장됨 (${state.horizonWeeks}주 · ≥ ${state.minProb}%)`
+        : `최신 기준으로 업데이트됨 (${state.horizonWeeks}주 · ≥ ${state.minProb}%)`);
     }
 
     function renderSignals() {
       const list = document.getElementById("signal-list");
       const empty = document.getElementById("empty-state");
       list.innerHTML = "";
-      if (!signalsData) { empty.classList.remove("hidden"); return; }
+      if (!signalsData) {
+        document.getElementById("signal-count").textContent = "(0종목)";
+        empty.classList.remove("hidden");
+        return;
+      }
 
       const wKey = String(state.horizonWeeks);
       const items = (signalsData.universe_signals || [])
@@ -335,44 +601,25 @@
       items.forEach((s, idx) => {
         const prob = s.probs[wKey];
         const hist = s.prob_history_20?.[wKey] || [prob];
-        const delta = +(hist[hist.length - 1] - hist[0]).toFixed(1);
         const bar = s.barriers?.[wKey] || { stop_pct: 5, target_pct: 10 };
-        const chg = fmtChange(s.change || 0, s.change_pct || 0);
 
         const card = document.createElement("div");
-        card.className = "rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 cursor-pointer";
-        card.onclick = () => openModal(s);
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-mono text-slate-400">#${idx + 1}</span>
-                <span class="text-sm font-bold">${s.name}</span>
-                <span class="text-xs font-mono text-slate-400">${s.code}</span>
-              </div>
-              <div class="flex items-center gap-1.5 mt-1 text-xs tabular-nums">
-                <span class="font-bold text-sm">${fmtNum(s.price)}원</span>
-                <span class="font-mono font-semibold ${chg.cls}">${chg.text}</span>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="text-base font-bold font-mono tabular-nums text-sky-400">${prob.toFixed(1)}%</div>
-              <div class="text-xs text-slate-400">${state.horizonWeeks}주 예측</div>
-            </div>
-          </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400">지난 4주(20p) 확률 추이 · 점선 ${state.minProb}%</span>
-              <span class="font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}">${delta >= 0 ? "▲ +" : "▼ "}${delta}%p</span>
-            </div>
-            ${buildSparkline(hist, state.minProb, 48)}
-            <div class="flex justify-between text-xs text-slate-400 font-mono"><span>-4주</span><span>-3주</span><span>-2주</span><span>-1주</span><span>오늘</span></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5 flex justify-between"><span class="text-slate-400">예상 손절폭</span><span class="font-mono font-semibold text-blue-500">-${bar.stop_pct}%</span></div>
-            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5 flex justify-between"><span class="text-slate-400">예상 익절폭</span><span class="font-mono font-semibold text-red-500">+${bar.target_pct}%</span></div>
-          </div>
-        `;
+        card.className = "rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 p-3.5 space-y-2.5 cursor-pointer transition-colors";
+        card.onclick = () => openModal(s, state.horizonWeeks);
+        card.innerHTML = buildStockCardHTML({
+          idx,
+          name: s.name,
+          code: s.code,
+          price: s.price,
+          change: s.change,
+          changePct: s.change_pct,
+          prob,
+          weeks: state.horizonWeeks,
+          hist,
+          threshold: state.minProb,
+          stopPct: bar.stop_pct,
+          targetPct: bar.target_pct
+        });
         list.appendChild(card);
       });
     }
@@ -382,69 +629,130 @@
       const empty = document.getElementById("positions-empty");
       list.innerHTML = "";
       document.getElementById("pos-count").textContent = `(${state.positions.length}종목)`;
+
+      const totCostEl = document.getElementById("pos-total-cost");
+      const totValEl = document.getElementById("pos-total-val");
+      const totPnlEl = document.getElementById("pos-total-pnl");
+
       if (!state.positions.length) {
         empty.classList.remove("hidden");
-        document.getElementById("pos-total-cost").textContent = "0원";
-        document.getElementById("pos-total-pnl").textContent = "0원 (0.0%)";
+        totCostEl.textContent = "0원";
+        totValEl.textContent = "0원";
+        totPnlEl.textContent = "0원 (0.00%)";
+        totPnlEl.className = "text-base font-bold tabular-nums text-slate-100";
         return;
       }
+
       empty.classList.add("hidden");
-      let totalCost = 0, totalVal = 0;
+      let totalCost = 0;
+      let totalVal = 0;
       const allMap = new Map((signalsData?.universe_signals || []).map(s => [s.code, s]));
 
-      state.positions.forEach(p => {
-        const s = allMap.get(p.code) || { name: p.name || p.code, price: p.buyPrice, change: 0, change_pct: 0, weekly_atr_pct: 3.5 };
-        const scale = Math.sqrt(p.weeks);
-        const stopPct = +(s.weekly_atr_pct * 1.2 * scale).toFixed(1);
-        const targetPct = +(s.weekly_atr_pct * 2.0 * scale).toFixed(1);
-        const stopPx = fmtWon(p.buyPrice * (1 - stopPct / 100));
-        const targetPx = fmtWon(p.buyPrice * (1 + targetPct / 100));
-        const pnl = (s.price - p.buyPrice) * p.qty;
-        const pnlPct = ((s.price - p.buyPrice) / p.buyPrice) * 100;
-        totalCost += p.buyPrice * p.qty;
-        totalVal += s.price * p.qty;
-        const chg = fmtChange(s.change || 0, s.change_pct || 0);
+      state.positions.forEach((p, idx) => {
+        const signalMatch = allMap.get(p.code) || null;
+        const weeks = Math.max(1, Math.min(10, parseInt(p.weeks, 10) || state.horizonWeeks));
+        const wKey = String(weeks);
 
-        const card = document.createElement("div");
-        card.className = "rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 text-xs";
-        card.innerHTML = `
-          <div class="flex items-start justify-between">
-            <div>
-              <div class="font-bold text-sm">${s.name} <span class="font-mono text-xs text-slate-400">${p.code}</span></div>
-              <div class="text-slate-400 mt-0.5">매수 ${fmtNum(p.buyPrice)}원 × ${p.qty}주 · 목표 ${p.weeks}주</div>
+        const curPrice = signalMatch ? signalMatch.price : p.buyPrice;
+        const curName = signalMatch ? signalMatch.name : (p.name || p.code);
+        const weeklyAtr = signalMatch?.weekly_atr_pct ?? 3.5;
+        const scale = Math.sqrt(weeks);
+        const fallbackStopPct = +(weeklyAtr * 1.2 * scale).toFixed(1);
+        const fallbackTargetPct = +(weeklyAtr * 2.0 * scale).toFixed(1);
+        const bar = signalMatch?.barriers?.[wKey] || { stop_pct: fallbackStopPct, target_pct: fallbackTargetPct };
+
+        const stopPx = fmtWon(p.buyPrice * (1 - bar.stop_pct / 100));
+        const targetPx = fmtWon(p.buyPrice * (1 + bar.target_pct / 100));
+        const cost = p.buyPrice * p.qty;
+        const val = curPrice * p.qty;
+        const pnl = val - cost;
+        const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+        const pnlInfo = fmtPnl(pnl, pnlPct);
+
+        totalCost += cost;
+        totalVal += val;
+
+        const prob = signalMatch?.probs?.[wKey];
+        const hist = signalMatch?.prob_history_20?.[wKey] || (typeof prob === "number" ? [prob] : null);
+
+        const extraMiddleHtml = `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">매수단가 · 수량</span>
+              <span class="font-mono font-semibold text-slate-200 tabular-nums">${fmtNum(p.buyPrice)}원 × ${fmtNum(p.qty)}주</span>
             </div>
-            <div class="text-right">
-              <div class="font-bold text-sm tabular-nums ${pnl >= 0 ? "text-red-500" : "text-blue-500"}">${pnl >= 0 ? "▲ +" : "▼ "}${pnlPct.toFixed(1)}%</div>
-              <div><span class="font-semibold">${fmtNum(s.price)}원</span> <span class="font-mono ${chg.cls}">${chg.short}</span></div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">매입 → 평가금액</span>
+              <span class="font-mono text-slate-300 tabular-nums">${fmtNum(cost)}원 → ${fmtNum(val)}원</span>
             </div>
-          </div>
-          <div class="flex justify-between font-mono">
-            <span class="text-blue-500">손절 ${fmtNum(stopPx)}원</span>
-            <span class="text-red-500">익절 ${fmtNum(targetPx)}원</span>
-          </div>
-          <div class="flex gap-2">
-            <button data-copy="${p.id}" class="flex-1 py-2 rounded-xl bg-slate-800 font-semibold">자동감시주문 값 복사</button>
-            <button data-del="${p.id}" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">청산</button>
+            <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-slate-400">현재 평가손익${p.buyDate ? ` · ${escapeHtml(p.buyDate)}` : ""}</span>
+              <span class="font-mono font-bold tabular-nums ${pnlInfo.cls}">${pnlInfo.text}</span>
+            </div>
           </div>
         `;
-        card.querySelector(`[data-copy="${p.id}"]`).onclick = () => {
-          navigator.clipboard?.writeText(`[미래에셋 자동감시주문] ${s.name}(${p.code}) | 매수 ${fmtNum(p.buyPrice)}원 | 손절 ${fmtNum(stopPx)}원 | 익절 ${fmtNum(targetPx)}원`);
+
+        const extraFooterHtml = `
+          <div class="flex gap-2 text-xs">
+            <button type="button" data-copy="${escapeHtml(p.id)}" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold cursor-pointer">자동감시주문 값 복사</button>
+            <button type="button" data-del="${escapeHtml(p.id)}" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-rose-950/60 border border-rose-500/40 text-rose-400 font-semibold cursor-pointer">삭제</button>
+          </div>
+        `;
+
+        const card = document.createElement("div");
+        card.className = `rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 ${signalMatch ? "hover:border-slate-700 cursor-pointer transition-colors" : ""}`;
+        if (signalMatch) {
+          card.onclick = () => openModal(signalMatch, weeks);
+        }
+        card.innerHTML = buildStockCardHTML({
+          idx,
+          name: curName,
+          code: p.code,
+          price: curPrice,
+          change: signalMatch?.change || 0,
+          changePct: signalMatch?.change_pct || 0,
+          prob,
+          weeks,
+          hist,
+          threshold: state.minProb,
+          stopPct: bar.stop_pct,
+          targetPct: bar.target_pct,
+          stopPrice: stopPx,
+          targetPrice: targetPx,
+          extraMiddleHtml,
+          extraFooterHtml
+        });
+
+        card.querySelector("[data-copy]").onclick = (e) => {
+          e.stopPropagation();
+          navigator.clipboard?.writeText(`[미래에셋 자동감시주문] ${curName}(${p.code}) | 매수 ${fmtNum(p.buyPrice)}원 × ${p.qty}주 | 손절 ${fmtNum(stopPx)}원 (-${bar.stop_pct}%) | 익절 ${fmtNum(targetPx)}원 (+${bar.target_pct}%)`);
           showToast("자동감시주문 기준가를 복사했습니다");
         };
-        card.querySelector(`[data-del="${p.id}"]`).onclick = () => {
+
+        card.querySelector("[data-del]").onclick = (e) => {
+          e.stopPropagation();
+          const prevPositions = [...state.positions];
           state.positions = state.positions.filter(x => x.id !== p.id);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.positions));
+          savePositions();
           renderPositions();
+          showToast(`${curName} 삭제·저장되었습니다`, () => {
+            state.positions = prevPositions;
+            savePositions();
+            renderPositions();
+            showToast("삭제가 취소되었습니다");
+          });
         };
+
         list.appendChild(card);
       });
 
       const totPnl = totalVal - totalCost;
       const totPct = totalCost > 0 ? (totPnl / totalCost) * 100 : 0;
-      document.getElementById("pos-total-cost").textContent = `${fmtNum(totalCost)}원`;
-      const el = document.getElementById("pos-total-pnl");
-      el.textContent = `${totPnl >= 0 ? "+" : ""}${fmtNum(totPnl)}원 (${totPct >= 0 ? "+" : ""}${totPct.toFixed(1)}%)`;
-      el.className = `text-base font-bold tabular-nums mt-0.5 ${totPnl >= 0 ? "text-red-500" : "text-blue-500"}`;
+      const totInfo = fmtPnl(totPnl, totPct);
+      totCostEl.textContent = `${fmtNum(totalCost)}원`;
+      totValEl.textContent = `${fmtNum(totalVal)}원`;
+      totPnlEl.textContent = totInfo.text;
+      totPnlEl.className = `text-base font-bold tabular-nums ${totInfo.cls}`;
     }
 
     function renderBacktest() {
@@ -466,25 +774,29 @@
       document.getElementById("gemini-preview").textContent = briefingData?.markdown || "아직 생성된 제미나이 브리핑이 없습니다. `python -m src.cli signal --notify` 실행 후 자동 표시됩니다.";
       if (signalsData) {
         const w = state.horizonWeeks;
+        const wKey = String(w);
         const recs = (signalsData.universe_signals || [])
-          .filter(s => (s.probs?.[String(w)] || 0) >= state.minProb)
+          .filter(s => (s.probs?.[wKey] || 0) >= state.minProb)
+          .sort((a, b) => (b.probs?.[wKey] || 0) - (a.probs?.[wKey] || 0))
           .slice(0, 3);
         let k = `[퀀트 시그널] ${signalsData.market.as_of_date}\n보유 ${w}주 | 기준 ≥ ${state.minProb}%\n\n`;
-        k += recs.length ? recs.map((s, i) => `${i + 1}. ${s.name}(${s.code}) ${s.probs[String(w)]}%`).join("\n") : "충족 종목 없음 — 현금 보유 권장";
+        k += recs.length ? recs.map((s, i) => `${i + 1}. ${s.name}(${s.code}) ${s.probs[wKey]}%`).join("\n") : "충족 종목 없음 — 현금 보유 권장";
         document.getElementById("kakao-preview").textContent = k;
       }
     }
 
-    function openModal(s) {
+    function openModal(s, weeksOverride = null) {
       state.selected = s;
-      const wKey = String(state.horizonWeeks);
+      const weeks = weeksOverride || state.horizonWeeks;
+      state.selectedModalWeeks = weeks;
+      const wKey = String(weeks);
       const bar = s.barriers?.[wKey] || { stop_pct: 5, target_pct: 10 };
       const hist = s.prob_history_20?.[wKey] || [s.probs[wKey]];
       const delta = +(hist[hist.length - 1] - hist[0]).toFixed(1);
       const chg = fmtChange(s.change || 0, s.change_pct || 0);
       document.getElementById("m-name").textContent = s.name;
       document.getElementById("m-code").textContent = s.code;
-      document.getElementById("m-sector").textContent = `${s.asset_type} · ${s.sector} · ${state.horizonWeeks}주 확률 ${s.probs[wKey]}%`;
+      document.getElementById("m-sector").textContent = `${s.asset_type} · ${s.sector} · ${weeks}주 확률 ${s.probs[wKey]}%`;
       document.getElementById("m-price").textContent = `${fmtNum(s.price)}원`;
       const cEl = document.getElementById("m-change");
       cEl.textContent = chg.short;
@@ -495,51 +807,166 @@
       dEl.textContent = `${hist[0]}% → ${hist[hist.length - 1]}% (${delta >= 0 ? "▲ +" : "▼ "}${delta}%p)`;
       dEl.className = `font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}`;
       document.getElementById("m-trend-chart").innerHTML = buildSparkline(hist, state.minProb, 76);
-      document.getElementById("m-reasons").innerHTML = (s.reasons || []).map(r => `<li>${r}</li>`).join("");
+      document.getElementById("m-reasons").innerHTML = (s.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join("");
       document.getElementById("detail-modal").classList.remove("hidden");
     }
 
-    function renderAll() { renderHeader(); renderWeekChips(); renderSignals(); renderPositions(); renderBacktest(); renderNotify(); }
+    function updateAddPosPreview() {
+      const selVal = document.getElementById("ap-stock").value;
+      const isCustom = selVal === CUSTOM_STOCK_VAL;
+      const s = isCustom ? null : (signalsData?.universe_signals || []).find(x => x.code === selVal);
+      const buyPrice = parseFloat(document.getElementById("ap-price").value);
+      const qty = parseInt(document.getElementById("ap-qty").value, 10);
+      const costEl = document.getElementById("ap-preview-cost");
+      const pnlEl = document.getElementById("ap-preview-pnl");
 
-    document.getElementById("prob-slider").oninput = (e) => { state.minProb = parseInt(e.target.value, 10); renderAll(); };
+      if (!buyPrice || buyPrice <= 0 || !qty || qty < 1) {
+        costEl.textContent = "-";
+        pnlEl.textContent = "-";
+        pnlEl.className = "font-mono font-bold tabular-nums text-slate-400";
+        return;
+      }
+
+      const cost = buyPrice * qty;
+      costEl.textContent = `${fmtNum(cost)}원`;
+      if (s && typeof s.price === "number") {
+        const pnl = (s.price - buyPrice) * qty;
+        const pct = ((s.price - buyPrice) / buyPrice) * 100;
+        const info = fmtPnl(pnl, pct);
+        pnlEl.textContent = info.text;
+        pnlEl.className = `font-mono font-bold tabular-nums ${info.cls}`;
+      } else {
+        pnlEl.textContent = "시그널 미등록 종목 (매입가 기준)";
+        pnlEl.className = "font-mono text-slate-400";
+      }
+    }
+
+    function syncSelectedStockInputs() {
+      const selVal = document.getElementById("ap-stock").value;
+      const isCustom = selVal === CUSTOM_STOCK_VAL;
+      document.getElementById("ap-custom-wrap").classList.toggle("hidden", !isCustom);
+      if (!isCustom) {
+        const s = (signalsData?.universe_signals || []).find(x => x.code === selVal);
+        if (s) document.getElementById("ap-price").value = s.price;
+      }
+      updateAddPosPreview();
+    }
+
+    function openAddPos(s, weeksOverride = null) {
+      const sel = document.getElementById("ap-stock");
+      const list = signalsData?.universe_signals || [];
+      sel.innerHTML =
+        list.map(x => `<option value="${escapeHtml(x.code)}">${escapeHtml(x.name)} (${escapeHtml(x.code)}) · 현재가 ${fmtNum(x.price)}원</option>`).join("") +
+        `<option value="${CUSTOM_STOCK_VAL}">+ 직접 입력 (종목명/코드)</option>`;
+
+      document.getElementById("ap-error").classList.add("hidden");
+      document.getElementById("ap-custom-name").value = "";
+      document.getElementById("ap-custom-code").value = "";
+
+      if (s) {
+        sel.value = s.code;
+        document.getElementById("ap-price").value = s.price;
+      } else if (list.length) {
+        sel.value = list[0].code;
+        document.getElementById("ap-price").value = list[0].price;
+      } else {
+        sel.value = CUSTOM_STOCK_VAL;
+        document.getElementById("ap-price").value = "";
+      }
+
+      document.getElementById("ap-qty").value = "10";
+      document.getElementById("ap-weeks").value = weeksOverride || state.horizonWeeks;
+      document.getElementById("ap-date").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("ap-custom-wrap").classList.toggle("hidden", sel.value !== CUSTOM_STOCK_VAL);
+      updateAddPosPreview();
+      document.getElementById("add-pos-modal").classList.remove("hidden");
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderControls();
+      renderSignals();
+      renderPositions();
+      renderBacktest();
+      renderNotify();
+    }
+
+    document.getElementById("prob-slider").oninput = (e) => {
+      state.draftMinProb = parseInt(e.target.value, 10);
+      renderControls();
+    };
+    document.getElementById("btn-apply-filter").onclick = applyFilterSettings;
+
     document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => {
       state.tab = b.dataset.tab;
       document.querySelectorAll(".tab-btn").forEach(x => {
-        x.classList.toggle("text-sky-400", x.dataset.tab === state.tab);
-        x.classList.toggle("text-slate-400", x.dataset.tab !== state.tab);
+        const active = x.dataset.tab === state.tab;
+        x.classList.toggle("text-sky-400", active);
+        x.classList.toggle("font-semibold", active);
+        x.classList.toggle("text-slate-400", !active);
       });
       document.getElementById("control-panel").classList.toggle("hidden", state.tab === "positions");
       ["signals", "positions", "backtest", "notify"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", state.tab !== t));
     });
+
     document.getElementById("m-close").onclick = () => document.getElementById("detail-modal").classList.add("hidden");
     document.getElementById("m-record-buy").onclick = () => {
       document.getElementById("detail-modal").classList.add("hidden");
-      openAddPos(state.selected);
+      openAddPos(state.selected, state.selectedModalWeeks);
     };
-    function openAddPos(s) {
-      const sel = document.getElementById("ap-stock");
-      const list = signalsData?.universe_signals || [];
-      sel.innerHTML = list.map(x => `<option value="${x.code}">${x.name} (${x.code})</option>`).join("");
-      if (s) { sel.value = s.code; document.getElementById("ap-price").value = s.price; }
-      document.getElementById("ap-weeks").value = state.horizonWeeks;
-      document.getElementById("ap-date").value = new Date().toISOString().slice(0, 10);
-      document.getElementById("add-pos-modal").classList.remove("hidden");
-    }
+
     document.getElementById("btn-open-add-pos").onclick = () => openAddPos(null);
     document.getElementById("ap-close").onclick = () => document.getElementById("add-pos-modal").classList.add("hidden");
+    document.getElementById("ap-stock").onchange = syncSelectedStockInputs;
+    document.getElementById("ap-price").oninput = updateAddPosPreview;
+    document.getElementById("ap-qty").oninput = updateAddPosPreview;
+
     document.getElementById("ap-save").onclick = () => {
-      const code = document.getElementById("ap-stock").value;
-      const s = (signalsData?.universe_signals || []).find(x => x.code === code);
+      const errEl = document.getElementById("ap-error");
+      const showErr = (msg) => {
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      };
+
+      const selVal = document.getElementById("ap-stock").value;
+      const isCustom = selVal === CUSTOM_STOCK_VAL;
+      let code = selVal;
+      let name = selVal;
+
+      if (isCustom) {
+        name = document.getElementById("ap-custom-name").value.trim();
+        code = document.getElementById("ap-custom-code").value.trim();
+        if (!name) return showErr("종목명을 입력해주세요.");
+        if (!code) code = name;
+      } else {
+        const s = (signalsData?.universe_signals || []).find(x => x.code === code);
+        name = s?.name || code;
+      }
+
       const buyPrice = parseFloat(document.getElementById("ap-price").value);
-      const qty = parseInt(document.getElementById("ap-qty").value, 10) || 1;
-      const weeks = Math.max(1, Math.min(10, parseInt(document.getElementById("ap-weeks").value, 10) || 4));
-      if (!buyPrice || buyPrice <= 0) return;
-      state.positions.unshift({ id: "p" + Date.now(), code, name: s?.name || code, buyPrice, qty, weeks });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.positions));
+      const qty = parseInt(document.getElementById("ap-qty").value, 10);
+      const weeks = Math.max(1, Math.min(10, parseInt(document.getElementById("ap-weeks").value, 10) || state.horizonWeeks));
+      const buyDate = document.getElementById("ap-date").value || new Date().toISOString().slice(0, 10);
+
+      if (!buyPrice || buyPrice <= 0) return showErr("올바른 매수단가(원)를 입력해주세요.");
+      if (!qty || qty < 1) return showErr("수량은 1주 이상 입력해주세요.");
+
+      errEl.classList.add("hidden");
+      state.positions.unshift({
+        id: `p${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        code,
+        name,
+        buyPrice,
+        qty,
+        weeks,
+        buyDate
+      });
+      savePositions();
       document.getElementById("add-pos-modal").classList.add("hidden");
       renderPositions();
-      showToast("내 보유종목에 저장되었습니다");
+      showToast(`${name} 보유종목에 추가·저장되었습니다`);
     };
+
     document.getElementById("ch-gemini").onclick = () => {
       document.getElementById("card-gemini").classList.remove("hidden");
       document.getElementById("card-kakao").classList.add("hidden");
