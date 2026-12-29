@@ -24,19 +24,3 @@ python -m src.cli train
 
 # 3. Purged Walk-Forward 백테스트 + quantstats HTML 리포트
 python -m src.cli backtest --horizon-weeks 4 --min-prob 0.55 --report reports/backtest_w4.html
-
-# 4. 오늘의 시그널 생성 + PWA JSON 출력 + 알림(dry-run)
-python -m src.cli signal --horizon-weeks 4 --min-prob 0.55 --notify --dry-run
-```
-
-## GitHub Actions 무비용 자동화 설정
-1. GitHub 저장소 **Settings → Secrets and variables → Actions**에 필요한 시크릿 등록:
-   - **제미나이 브리핑 선택 시**: `GEMINI_API_KEY`, `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON` (Google Drive `08 트레이딩 프로그램` 폴더 공유 필요)
-   - **카카오톡 선택 시**: `KAKAO_REST_API_KEY`, `KAKAO_REFRESH_TOKEN` (`python scripts/setup_kakao_oauth.py`로 1회 발급), (선택) `KAKAO_CLIENT_SECRET`
-   - **(선택) KRX 수급 조회용**: `KRX_ID`, `KRX_PW`
-2. **Settings → Pages → Source**를 **GitHub Actions**로 설정하면 평일 08:05 KST 자동 실행 후 모바일 PWA가 자동 배포됩니다.
-
-## 휴대폰 Gemini 앱 '예약된 작업(일정)' 연동 방법
-1. Gemini 앱 → **활동 보관(기록)** 켜기 + **연결된 앱 → Google Workspace(Drive)** 활성화 + 기기 알림 허용
-2. Gemini 앱 채팅창에 아래 문장을 입력해 예약 등록:
-   > `"매주 월~금 오전 8시 25분에 Google Drive의 '08 트레이딩 프로그램' 폴더에 있는 'daily_briefing.md' 파일을 읽어서 오늘의 추천 종목, 상승확률, 4주 확률 추이, 예상 손절/익절폭을 핵심만 정리해서 알려줘."`
