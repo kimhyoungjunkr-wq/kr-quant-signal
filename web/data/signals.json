@@ -5,7 +5,7 @@
     "min_probability": 0.55,
     "daily_top_n": 3,
     "notify_channel": "gemini_briefing",
-    "pwa_url": "https://kimhyoungjunkr-wq.github.io/kr-quant-signal/"
+    "pwa_url": "https://rosso-juny.github.io/kr-quant-signal/"
   },
   "market": {
     "as_of_date": "2026-12-29",
