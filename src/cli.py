@@ -144,6 +144,12 @@ def cmd_signal(args: argparse.Namespace) -> None:
     signals_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.info("Wrote signals JSON to %s (%d recommendations)", signals_path, len(payload["recommendations"]))
 
+    target_codes = [item["code"] for item in payload.get("all_signals", [])]
+    charts_payload = build_charts_payload(feat_df, target_codes=target_codes, lookback_days=220)
+    charts_path = out_dir / "charts.json"
+    charts_path.write_text(json.dumps(charts_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    logger.info("Wrote charts JSON to %s (%d tickers)", charts_path, len(charts_payload["tickers"]))
+
     if args.notify:
         notifier = create_notifier(cfg)
         res = notifier.send(payload, dry_run=args.dry_run)

@@ -203,3 +203,64 @@ def generate_daily_signals(
         "universe_signals": items,
         "all_signals": all_items,
     }
+
+
+def build_charts_payload(
+    ohlcv_df: pd.DataFrame,
+    target_codes: list[str] | set[str] | None = None,
+    lookback_days: int = 220,
+) -> dict:
+    """Export compact daily OHLCV arrays for PWA candlestick/volume/MACD/RSI charts.
+
+    Stores up to `lookback_days` trading days per ticker so client-side indicators
+    (MA5/20/60/120, MACD 12/26/9, RSI 14/6) are warmed up even for a 10-week window.
+    Each bar is `[date_str, open, high, low, close, volume]`.
+    """
+    if ohlcv_df is None or ohlcv_df.empty:
+        return {
+            "as_of_date": "",
+            "columns": ["date", "open", "high", "low", "close", "volume"],
+            "tickers": {},
+        }
+
+    df = ohlcv_df.copy()
+    df["code"] = df["code"].astype(str).str.zfill(6)
+    df["date"] = pd.to_datetime(df["date"]).dt.normalize()
+    if target_codes is not None:
+        code_set = {str(c).zfill(6) for c in target_codes}
+        df = df[df["code"].isin(code_set)]
+
+    if df.empty:
+        return {
+            "as_of_date": "",
+            "columns": ["date", "open", "high", "low", "close", "volume"],
+            "tickers": {},
+        }
+
+    as_of_date = df["date"].max().strftime("%Y-%m-%d")
+    tickers: dict[str, list[list]] = {}
+    for code, grp in df.groupby("code", sort=True):
+        sub = (
+            grp.sort_values("date")
+            .drop_duplicates(subset=["date"], keep="last")
+            .tail(lookback_days)
+        )
+        bars: list[list] = []
+        for _, r in sub.iterrows():
+            o = float(r.get("open", 0.0) or 0.0)
+            h = float(r.get("high", 0.0) or 0.0)
+            l = float(r.get("low", 0.0) or 0.0)
+            c = float(r.get("close", 0.0) or 0.0)
+            v = int(float(r.get("volume", 0) or 0))
+            if c <= 0:
+                continue
+            bars.append([r["date"].strftime("%Y-%m-%d"), round(o), round(h), round(l), round(c), v])
+        if bars:
+            tickers[str(code)] = bars
+
+    return {
+        "as_of_date": as_of_date,
+        "columns": ["date", "open", "high", "low", "close", "volume"],
+        "tickers": tickers,
+    }
+
