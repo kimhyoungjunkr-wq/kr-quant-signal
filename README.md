@@ -1,6 +1,6 @@
 # K-Quant Signal — 국내 주식 퀀트·ML 시그널 & 모바일 PWA
 
-KOSPI200 + 주요 국내 ETF를 대상으로 **1~10주(주간 단위) 상승 확률**을 LightGBM + 인과적 확률 보정(Isotonic Calibration)으로 예측하고, 엄격한 **Purged Walk-Forward** 검증을 거친 시그널을 **모바일 PWA(GitHub Pages)**와 **알림 2택(제미나이 AI 브리핑 / 카카오톡)**으로 전달하는 서버비 0원 반자동 트레이딩 보조 프로그램입니다.
+KOSPI200 + 주요 국내 ETF를 대상으로 **1~10주(주간 단위) 상승 확률**을 LightGBM + 인과적 확률 보정(Isotonic Calibration)으로 예측하고, 엄격한 **Purged Walk-Forward** 검증을 거친 시그널 확인
 
 ## 주요 기능
 - **사용자 입력 파라미터 (`config/strategy.yaml` 또는 CLI / GitHub Actions)**
