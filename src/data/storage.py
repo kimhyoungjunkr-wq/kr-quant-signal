@@ -18,6 +18,7 @@ class DataStore:
         self.macro_path = self.data_dir / "macro.parquet"
         self.universe_path = self.data_dir / "universe.parquet"
         self.benchmark_path = self.data_dir / "benchmark.parquet"
+        self.market_flows_path = self.data_dir / "market_flows.parquet"
 
     def load_df(self, path: str | Path) -> pd.DataFrame | None:
         p = Path(path)

@@ -135,7 +135,8 @@ def cmd_signal(args: argparse.Namespace) -> None:
     if not models_by_week:
         raise RuntimeError(f"No trained models found in {args.models_dir}. Run `train` first.")
 
-    payload = generate_daily_signals(feat_df, models_by_week, cfg)
+    market_flows = store.load_df(store.market_flows_path)
+    payload = generate_daily_signals(feat_df, models_by_week, cfg, market_flows_df=market_flows)
 
     out_dir = Path(args.web_data_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

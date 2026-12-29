@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-29T08:50:04Z",
+  "generated_at_utc": "2026-12-29T11:42:16Z",
   "config": {
     "horizon_weeks": 4,
     "min_probability": 0.55,
@@ -14,6 +14,68 @@
     "sp500_ret_1d_pct": 0.0,
     "vix": 15.5,
     "usdkrw_ret_1d_pct": -0.26
+  },
+  "market_flows": {
+    "1": {
+      "days": 5,
+      "foreign_tn": -1.39,
+      "inst_tn": 4.24,
+      "indiv_tn": -2.98
+    },
+    "2": {
+      "days": 10,
+      "foreign_tn": -6.26,
+      "inst_tn": 7.34,
+      "indiv_tn": -3.11
+    },
+    "3": {
+      "days": 15,
+      "foreign_tn": -12.4,
+      "inst_tn": 7.25,
+      "indiv_tn": -1.51
+    },
+    "4": {
+      "days": 20,
+      "foreign_tn": -11.38,
+      "inst_tn": 6.79,
+      "indiv_tn": -6.61
+    },
+    "5": {
+      "days": 25,
+      "foreign_tn": -8.36,
+      "inst_tn": 8.07,
+      "indiv_tn": -13.04
+    },
+    "6": {
+      "days": 30,
+      "foreign_tn": -11.81,
+      "inst_tn": 8.26,
+      "indiv_tn": -12.11
+    },
+    "7": {
+      "days": 35,
+      "foreign_tn": -12.15,
+      "inst_tn": 7.1,
+      "indiv_tn": -13.19
+    },
+    "8": {
+      "days": 40,
+      "foreign_tn": -22.7,
+      "inst_tn": 11.1,
+      "indiv_tn": -8.56
+    },
+    "9": {
+      "days": 45,
+      "foreign_tn": -22.7,
+      "inst_tn": 14.28,
+      "indiv_tn": -12.93
+    },
+    "10": {
+      "days": 50,
+      "foreign_tn": -24.17,
+      "inst_tn": 14.24,
+      "indiv_tn": -12.76
+    }
   },
   "oos_win_by_week": {},
   "recommendations": [],

@@ -52,11 +52,37 @@ def _build_reasons(row: pd.Series) -> tuple[list[str], list[str]]:
     return tags[:3], reasons[:3]
 
 
+def _summarize_market_flows(
+    market_flows_df: pd.DataFrame | None,
+    horizons: list[int],
+) -> dict[str, dict[str, float | int]]:
+    """Compute cumulative KOSPI net-buy flows (in trillion KRW / 조원) for each horizon week."""
+    if market_flows_df is None or market_flows_df.empty:
+        return {}
+    mf = market_flows_df.copy()
+    mf["date"] = pd.to_datetime(mf["date"]).dt.normalize()
+    mf = mf.sort_values("date").drop_duplicates(subset=["date"], keep="last")
+    out: dict[str, dict[str, float | int]] = {}
+    for w in sorted(set(horizons)):
+        n_days = w * 5
+        sub = mf.tail(n_days)
+        if sub.empty:
+            continue
+        out[str(w)] = {
+            "days": len(sub),
+            "foreign_tn": round(float(sub["foreign_net_buy"].sum()) / 1e12, 2),
+            "inst_tn": round(float(sub["inst_net_buy"].sum()) / 1e12, 2),
+            "indiv_tn": round(float(sub["indiv_net_buy"].sum()) / 1e12, 2),
+        }
+    return out
+
+
 def generate_daily_signals(
     feature_df: pd.DataFrame,
     models_by_week: dict[int, HorizonModelArtifact],
     cfg: StrategyConfig,
     oos_win_by_week: dict[int, float] | None = None,
+    market_flows_df: pd.DataFrame | None = None,
 ) -> dict:
     """Generate multi-horizon signal payload for both notifications and the mobile PWA.
 
@@ -171,6 +197,7 @@ def generate_daily_signals(
             "pwa_url": cfg.notify.pwa_url,
         },
         "market": market,
+        "market_flows": _summarize_market_flows(market_flows_df, sorted(models_by_week.keys())),
         "oos_win_by_week": oos_win_by_week or {},
         "recommendations": recommendations,
         "universe_signals": items,

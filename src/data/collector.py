@@ -395,6 +395,38 @@ def _fetch_benchmark(start_dt: date, end_dt: date) -> pd.DataFrame:
     return pd.DataFrame()
 
 
+def _fetch_market_flows(start_dt: date, end_dt: date) -> pd.DataFrame:
+    """Fetch KOSPI market-wide daily net buy value for foreign, institutional, and individual investors."""
+    try:
+        from pykrx import stock
+
+        raw = stock.get_market_trading_value_by_date(
+            start_dt.strftime("%Y%m%d"),
+            end_dt.strftime("%Y%m%d"),
+            "KOSPI",
+        )
+        if raw is None or raw.empty:
+            return pd.DataFrame()
+        out = raw.reset_index()
+        date_col = out.columns[0]
+        f_col = "외국인합계" if "외국인합계" in out.columns else ("외국인" if "외국인" in out.columns else None)
+        i_col = "기관합계" if "기관합계" in out.columns else None
+        p_col = "개인" if "개인" in out.columns else None
+        if f_col is None and i_col is None and p_col is None:
+            return pd.DataFrame()
+        return pd.DataFrame(
+            {
+                "date": pd.to_datetime(out[date_col]).dt.normalize(),
+                "foreign_net_buy": pd.to_numeric(out[f_col], errors="coerce").fillna(0.0) if f_col else 0.0,
+                "inst_net_buy": pd.to_numeric(out[i_col], errors="coerce").fillna(0.0) if i_col else 0.0,
+                "indiv_net_buy": pd.to_numeric(out[p_col], errors="coerce").fillna(0.0) if p_col else 0.0,
+            }
+        )
+    except Exception as exc:
+        logger.debug("KOSPI market flows fetch failed: %s", exc)
+        return pd.DataFrame()
+
+
 def collect_all(
     cfg: StrategyConfig,
     store: DataStore,
@@ -494,6 +526,20 @@ def collect_all(
         else (existing_bench if existing_bench is not None else pd.DataFrame())
     )
 
+    existing_mf = store.load_df(store.market_flows_path) if incremental else None
+    mf_default_start = end_dt - timedelta(days=150)
+    mf_start = (
+        max(mf_default_start, pd.to_datetime(existing_mf["date"]).max().date() - timedelta(days=7))
+        if existing_mf is not None and not existing_mf.empty
+        else mf_default_start
+    )
+    new_mf = _fetch_market_flows(mf_start, end_dt)
+    mf_all = (
+        store.merge_and_save(store.market_flows_path, new_mf, dedup_cols=["date"], sort_cols=["date"])
+        if not new_mf.empty
+        else (existing_mf if existing_mf is not None else pd.DataFrame())
+    )
+
     latest_ohlcv = pd.to_datetime(ohlcv_all["date"]).max().strftime("%Y-%m-%d")
     return {
         "universe_count": len(uni_df),
@@ -503,4 +549,5 @@ def collect_all(
         "supply_rows": supply_rows,
         "macro_rows": len(macro_all),
         "benchmark_rows": len(bench_all),
+        "market_flows_rows": len(mf_all),
     }

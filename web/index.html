@@ -24,72 +24,75 @@
         </div>
         <span id="vix-badge" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 font-mono">VIX -</span>
       </div>
-
-      <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-        <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
-          <div class="text-slate-400">NASDAQ</div>
-          <div id="m-nasdaq" class="font-semibold tabular-nums">-</div>
-        </div>
-        <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
-          <div class="text-slate-400">SOX 반도체</div>
-          <div id="m-sox" class="font-semibold tabular-nums">-</div>
-        </div>
-        <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
-          <div class="text-slate-400">USD/KRW</div>
-          <div id="m-fx" class="font-semibold tabular-nums">-</div>
-        </div>
-      </div>
     </header>
 
     <!-- Main Content -->
     <main class="flex-1 px-4 py-3 pb-24 space-y-4">
-      <!-- Interactive Controls -->
-      <section id="control-panel" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
-        <div class="flex items-stretch gap-2.5">
-          <div class="flex-1 min-w-0 space-y-3">
-            <div>
-              <div class="flex items-center justify-between text-xs mb-2">
-                <span class="font-semibold">보유·예측 기간 (1~10주)</span>
-                <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400">4주 (20영업일)</span>
-              </div>
-              <div id="week-chips" class="grid grid-cols-5 gap-1"></div>
+      <!-- Interactive Controls & KOSPI Investor Flows -->
+      <section id="control-panel" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3.5">
+        <!-- Investor Cumulative Net Buy (조원) -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-semibold text-slate-200">KOSPI 누적 순매수</span>
+            <span id="flows-period-badge" class="font-mono text-[11px] text-slate-400">4주 (20영업일)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-2">
+              <div class="text-slate-400">외인</div>
+              <div id="flow-foreign" class="font-mono font-bold tabular-nums mt-0.5 text-slate-300">-</div>
             </div>
-
-            <div class="pt-2 border-t border-slate-800">
-              <div class="flex items-center justify-between text-xs mb-1.5">
-                <span class="font-semibold">최소 상승 확률 기준</span>
-                <span id="prob-badge" class="font-mono font-bold tabular-nums text-sky-400">≥ 55%</span>
-              </div>
-              <input id="prob-slider" type="range" min="50" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
-              <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums font-mono">
-                <span>50%</span><span>55%</span><span>60%</span><span>65%</span><span>70%</span><span>75%</span>
-              </div>
+            <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-2">
+              <div class="text-slate-400">기관</div>
+              <div id="flow-inst" class="font-mono font-bold tabular-nums mt-0.5 text-slate-300">-</div>
+            </div>
+            <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-2">
+              <div class="text-slate-400">개인</div>
+              <div id="flow-indiv" class="font-mono font-bold tabular-nums mt-0.5 text-slate-300">-</div>
             </div>
           </div>
+        </div>
 
-          <button id="btn-apply-filter" type="button" class="shrink-0 w-[68px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer px-1">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <!-- Period Selection (full width) -->
+        <div class="pt-3 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs mb-2 gap-2">
+            <span class="font-semibold whitespace-nowrap">보유·예측 기간 (1~10주)</span>
+            <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400 whitespace-nowrap">4주 (20영업일)</span>
+          </div>
+          <div id="week-chips" class="grid grid-cols-5 gap-1.5"></div>
+        </div>
+
+        <!-- Probability Threshold (full width) -->
+        <div class="pt-3 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
+            <span class="font-semibold whitespace-nowrap">최소 상승 확률 기준</span>
+            <span id="prob-badge" class="font-mono font-bold tabular-nums text-sky-400 whitespace-nowrap">≥ 55%</span>
+          </div>
+          <input id="prob-slider" type="range" min="50" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums font-mono">
+            <span>50%</span><span>55%</span><span>60%</span><span>65%</span><span>70%</span><span>75%</span>
+          </div>
+        </div>
+
+        <!-- Bottom Apply Row -->
+        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+          <div class="text-[11px] min-w-0">
+            <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
+            <div id="dirty-hint" class="hidden text-amber-400 font-semibold mt-0.5">변경됨 · 업데이트 클릭</div>
+          </div>
+          <button id="btn-apply-filter" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
               <polyline points="21 3 21 9 15 9" />
             </svg>
             <span>업데이트</span>
           </button>
         </div>
-
-        <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
-          <span id="dirty-hint" class="hidden text-amber-400 font-semibold">변경됨 · 업데이트 클릭</span>
-        </div>
       </section>
 
       <!-- TAB 1: SIGNALS -->
       <section id="tab-signals" class="space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <h2 class="text-sm font-bold whitespace-nowrap">오늘의 추천 시그널 <span id="signal-count" class="text-sky-400 font-mono"></span></h2>
-            <span id="signal-filter-badge" class="shrink-0 text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-700">4주 · ≥ 55%</span>
-          </div>
-          <span class="text-[11px] text-slate-400 whitespace-nowrap shrink-0">클릭 시 상세</span>
+          <h2 class="text-sm font-bold whitespace-nowrap">추천시그날 <span id="signal-count" class="text-sky-400 font-mono"></span></h2>
         </div>
         <div id="signal-same-prob-notice" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] leading-relaxed text-amber-200"></div>
         <div id="signal-list" class="space-y-3 rounded-2xl transition-all duration-300"></div>
@@ -486,7 +489,7 @@
         ? `
           <div class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 space-y-1">
             <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400">지난 4주(20p) 확률 추이 · 점선 ${threshold}%</span>
+              <span class="text-slate-400">지난 4주(20영업일) 확률 추이 · 점선 ${threshold}%</span>
               <span class="font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}">${delta >= 0 ? "▲ +" : "▼ "}${delta}%p</span>
             </div>
             ${buildSparkline(hist, threshold, 48)}
@@ -574,19 +577,40 @@
       renderAll();
     }
 
+    function renderMarketFlows(weeks) {
+      const badge = document.getElementById("flows-period-badge");
+      const fEl = document.getElementById("flow-foreign");
+      const iEl = document.getElementById("flow-inst");
+      const pEl = document.getElementById("flow-indiv");
+      if (!badge || !fEl || !iEl || !pEl) return;
+
+      const wKey = String(weeks);
+      const flow = signalsData?.market_flows?.[wKey];
+      badge.textContent = `${weeks}주 (${flow?.days || weeks * 5}영업일)`;
+
+      const setFlow = (el, val) => {
+        if (typeof val !== "number" || !Number.isFinite(val)) {
+          el.textContent = "-";
+          el.className = "font-mono font-bold tabular-nums mt-0.5 text-slate-400";
+          return;
+        }
+        const sign = val > 0 ? "+" : "";
+        el.textContent = `${sign}${val.toFixed(2)}조원`;
+        const cls = val > 0 ? "text-red-500" : (val < 0 ? "text-blue-500" : "text-slate-300");
+        el.className = `font-mono font-bold tabular-nums mt-0.5 ${cls}`;
+      };
+
+      setFlow(fEl, flow?.foreign_tn);
+      setFlow(iEl, flow?.inst_tn);
+      setFlow(pEl, flow?.indiv_tn);
+    }
+
     function renderHeader() {
       if (!signalsData) return;
       const m = signalsData.market;
       document.getElementById("as-of-label").textContent = `${m.as_of_date} 기준 · KOSPI200 + 주요 ETF`;
       document.getElementById("vix-badge").textContent = `VIX ${m.vix}`;
-      const fmtM = (elId, val) => {
-        const el = document.getElementById(elId);
-        el.textContent = `${val >= 0 ? "+" : ""}${val}%`;
-        el.className = `font-semibold tabular-nums ${val >= 0 ? "text-red-400" : "text-blue-400"}`;
-      };
-      fmtM("m-nasdaq", m.nasdaq_ret_1d_pct);
-      fmtM("m-sox", m.sox_ret_1d_pct);
-      fmtM("m-fx", m.usdkrw_ret_1d_pct);
+      renderMarketFlows(state.horizonWeeks);
     }
 
     function renderControls() {
@@ -598,8 +622,8 @@
         btn.type = "button";
         btn.textContent = `${w}주`;
         btn.className = active
-          ? "py-1.5 px-0.5 rounded-lg text-[11px] font-bold bg-sky-500 text-slate-950 cursor-pointer"
-          : "py-1.5 px-0.5 rounded-lg text-[11px] bg-slate-950 text-slate-400 border border-slate-800 hover:border-slate-600 cursor-pointer";
+          ? "py-2 px-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 cursor-pointer"
+          : "py-2 px-1 rounded-lg text-xs bg-slate-950 text-slate-400 border border-slate-800 hover:border-slate-600 cursor-pointer";
         btn.onclick = () => {
           state.draftHorizonWeeks = w;
           renderControls();
@@ -617,9 +641,9 @@
       document.getElementById("dirty-hint").classList.toggle("hidden", !isDirty);
 
       if (isDirty) {
-        applyBtn.className = "shrink-0 w-[68px] rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer px-1 shadow-lg shadow-sky-500/20";
+        applyBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-500/20";
       } else {
-        applyBtn.className = "shrink-0 w-[68px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer px-1";
+        applyBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap";
       }
     }
 
@@ -657,10 +681,8 @@
     function renderSignals() {
       const list = document.getElementById("signal-list");
       const empty = document.getElementById("empty-state");
-      const badge = document.getElementById("signal-filter-badge");
       const notice = document.getElementById("signal-same-prob-notice");
       list.innerHTML = "";
-      badge.textContent = `${state.horizonWeeks}주 · ≥ ${state.minProb}%`;
 
       if (!signalsData) {
         document.getElementById("signal-count").textContent = "(0종목)";
@@ -798,12 +820,15 @@
         `;
 
         const extraFooterHtml = `
-          <div class="flex items-center gap-1.5 text-xs">
-            <button type="button" data-move-up="${escapeHtml(p.id)}" ${isFirst ? "disabled" : ""} aria-label="위로 이동" title="위로 이동" class="w-8 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-bold flex items-center justify-center ${isFirst ? "opacity-35 cursor-not-allowed" : "hover:bg-slate-800 cursor-pointer"}">▲</button>
-            <button type="button" data-move-down="${escapeHtml(p.id)}" ${isLast ? "disabled" : ""} aria-label="아래로 이동" title="아래로 이동" class="w-8 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-bold flex items-center justify-center ${isLast ? "opacity-35 cursor-not-allowed" : "hover:bg-slate-800 cursor-pointer"}">▼</button>
-            <button type="button" data-copy="${escapeHtml(p.id)}" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold cursor-pointer whitespace-nowrap">감시주문 복사</button>
-            <button type="button" data-edit="${escapeHtml(p.id)}" class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-sky-950/60 border border-sky-500/40 text-sky-400 font-semibold cursor-pointer whitespace-nowrap">수정</button>
-            <button type="button" data-del="${escapeHtml(p.id)}" class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-rose-950/60 border border-rose-500/40 text-rose-400 font-semibold cursor-pointer whitespace-nowrap">삭제</button>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-move-up="${escapeHtml(p.id)}" ${isFirst ? "disabled" : ""} aria-label="위로 이동" title="위로 이동" class="w-9 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-bold flex items-center justify-center ${isFirst ? "opacity-35 cursor-not-allowed" : "hover:bg-slate-800 cursor-pointer"}">▲</button>
+              <button type="button" data-move-down="${escapeHtml(p.id)}" ${isLast ? "disabled" : ""} aria-label="아래로 이동" title="아래로 이동" class="w-9 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 font-bold flex items-center justify-center ${isLast ? "opacity-35 cursor-not-allowed" : "hover:bg-slate-800 cursor-pointer"}">▼</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-edit="${escapeHtml(p.id)}" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-sky-950/60 border border-sky-500/40 text-sky-400 font-semibold cursor-pointer whitespace-nowrap">수정</button>
+              <button type="button" data-del="${escapeHtml(p.id)}" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-rose-950/60 border border-rose-500/40 text-rose-400 font-semibold cursor-pointer whitespace-nowrap">삭제</button>
+            </div>
           </div>
         `;
 
@@ -849,12 +874,6 @@
           state.positions = next;
           savePositions();
           renderPositions();
-        };
-
-        card.querySelector("[data-copy]").onclick = (e) => {
-          e.stopPropagation();
-          navigator.clipboard?.writeText(`[미래에셋 자동감시주문] ${curName}(${curCode}) | 매수 ${fmtNum(buyPrice)}원 × ${qty}주 | 손절 ${fmtNum(stopPx)}원 (-${bar.stop_pct}%) | 익절 ${fmtNum(targetPx)}원 (+${bar.target_pct}%)`);
-          showToast("자동감시주문 기준가를 복사했습니다");
         };
 
         card.querySelector("[data-edit]").onclick = (e) => {
@@ -980,7 +999,7 @@
           ${hist.length >= 2 ? `
             <div class="space-y-1">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-400">지난 4주(20p) 추이 · 점선 ${state.minProb}%</span>
+                <span class="text-slate-400">지난 4주(20영업일) 추이 · 점선 ${state.minProb}%</span>
                 <span class="font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}">${delta >= 0 ? "▲ +" : "▼ "}${delta}%p</span>
               </div>
               ${buildSparkline(hist, state.minProb, 44)}
