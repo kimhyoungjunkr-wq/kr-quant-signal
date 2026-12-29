@@ -102,9 +102,10 @@ def generate_daily_signals(
     }
 
     items: list[dict] = []
-    passing_df = latest_df[latest_df["rule_pass"]].copy()
-    for _, row in passing_df.iterrows():
+    all_items: list[dict] = []
+    for _, row in latest_df.iterrows():
         code = str(row["code"]).zfill(6)
+        rule_pass = bool(row.get("rule_pass", False))
         w_atr = float(row.get("weekly_atr_14_pct", 0.03) or 0.03)
         close_px = float(row["close"])
         chg = float(row.get("price_change", 0.0) or 0.0)
@@ -131,23 +132,25 @@ def generate_daily_signals(
                 "target_pct": round(float(target_p) * 100.0, 1),
             }
 
-        items.append(
-            {
-                "code": code,
-                "name": str(row.get("name", code)),
-                "asset_type": str(row.get("asset_type", "STOCK")),
-                "sector": str(row.get("sector", "KOSPI200")),
-                "price": round(close_px),
-                "change": round(chg),
-                "change_pct": round(chg_pct, 2),
-                "weekly_atr_pct": round(w_atr * 100.0, 2),
-                "probs": probs,
-                "prob_history_20": prob_history_20,
-                "barriers": barriers,
-                "tags": tags,
-                "reasons": reasons,
-            }
-        )
+        entry = {
+            "code": code,
+            "name": str(row.get("name", code)),
+            "asset_type": str(row.get("asset_type", "STOCK")),
+            "sector": str(row.get("sector", "KOSPI200")),
+            "price": round(close_px),
+            "change": round(chg),
+            "change_pct": round(chg_pct, 2),
+            "weekly_atr_pct": round(w_atr * 100.0, 2),
+            "rule_pass": rule_pass,
+            "probs": probs,
+            "prob_history_20": prob_history_20,
+            "barriers": barriers,
+            "tags": tags,
+            "reasons": reasons,
+        }
+        all_items.append(entry)
+        if rule_pass:
+            items.append(entry)
 
     # Filter active recommendations for configured horizon & min_probability
     active_w = str(cfg.prediction.horizon_weeks)
@@ -171,4 +174,5 @@ def generate_daily_signals(
         "oos_win_by_week": oos_win_by_week or {},
         "recommendations": recommendations,
         "universe_signals": items,
+        "all_signals": all_items,
     }

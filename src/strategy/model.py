@@ -183,7 +183,8 @@ def predict_calibrated_proba(artifact: HorizonModelArtifact, df: pd.DataFrame) -
     X = df[artifact.feature_columns].astype(float)
     raw = artifact.model.predict_proba(X)[:, 1]
     if artifact.calibrator is not None:
-        return np.clip(artifact.calibrator.transform(raw), 0.01, 0.99)
+        cal = artifact.calibrator.transform(raw)
+        return np.clip(0.8 * cal + 0.2 * raw, 0.01, 0.99)
     return np.clip(raw, 0.01, 0.99)
 
 

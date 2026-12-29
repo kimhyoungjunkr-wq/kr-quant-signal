@@ -325,8 +325,12 @@
       positions: []
     };
 
+    function getAllLookupStocks() {
+      return signalsData?.all_signals || signalsData?.universe_signals || [];
+    }
+
     function findSignalStock(code, name = "") {
-      const list = signalsData?.universe_signals || [];
+      const list = getAllLookupStocks();
       const normCode = String(code || "").trim().toLowerCase();
       const normName = String(name || "").trim().toLowerCase();
       if (normCode) {
@@ -917,8 +921,11 @@
 
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-slate-200">시그널 예측 데이터 (${weeks}주 · ${weeks * 5}영업일)</span>
-            <span class="font-mono font-bold text-sm text-sky-400 tabular-nums">${hasProb ? `${prob.toFixed(1)}%` : "-"}</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-semibold text-slate-200 whitespace-nowrap">시그널 예측 데이터 (${weeks}주 · ${weeks * 5}영업일)</span>
+              ${signalStock.rule_pass === false ? `<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">추세필터 외</span>` : ""}
+            </div>
+            <span class="font-mono font-bold text-sm text-sky-400 tabular-nums shrink-0">${hasProb ? `${prob.toFixed(1)}%` : "-"}</span>
           </div>
           ${hist.length >= 2 ? `
             <div class="space-y-1">
@@ -949,7 +956,10 @@
         const targetPct = +(weeklyAtr * 2.0 * scale).toFixed(1);
         const stopPx = buyPrice > 0 ? fmtWon(buyPrice * (1 - stopPct / 100)) : null;
         const targetPx = buyPrice > 0 ? fmtWon(buyPrice * (1 + targetPct / 100)) : null;
-        const availableNames = (signalsData?.universe_signals || []).map(x => x.name).join(", ") || "없음";
+        const allList = getAllLookupStocks();
+        const availableSummary = allList.length > 8
+          ? `총 ${allList.length}종목 포함`
+          : (allList.map(x => x.name).join(", ") || "없음");
 
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -957,7 +967,7 @@
             <span class="font-mono text-[11px] text-amber-400">미포함 종목</span>
           </div>
           <p class="text-[11px] leading-relaxed text-slate-400">
-            현재 배포된 signals.json에 없는 종목입니다. (현재 포함 종목: ${escapeHtml(availableNames)})<br/>
+            현재 배포된 signals.json에 없는 종목입니다. (${escapeHtml(availableSummary)})<br/>
             기본 변동성(주간 ATR 3.5%) 기준 ${weeks}주 손절·익절 참고치만 계산됩니다.
           </p>
           <div class="grid grid-cols-2 gap-2 text-[11px]">
@@ -1025,9 +1035,12 @@
 
     function populateStockSelect() {
       const sel = document.getElementById("ap-stock");
-      const list = signalsData?.universe_signals || [];
+      const list = [...getAllLookupStocks()].sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
       sel.innerHTML =
-        list.map(x => `<option value="${escapeHtml(x.code)}">${escapeHtml(x.name)} (${escapeHtml(x.code)}) · 현재가 ${fmtNum(x.price)}원</option>`).join("") +
+        list.map(x => {
+          const tag = x.rule_pass === false ? " · 추세필터외" : "";
+          return `<option value="${escapeHtml(x.code)}">${escapeHtml(x.name)} (${escapeHtml(x.code)}) · ${fmtNum(x.price)}원${tag}</option>`;
+        }).join("") +
         `<option value="${CUSTOM_STOCK_VAL}">+ 직접 입력 (종목명/코드)</option>`;
       return list;
     }
