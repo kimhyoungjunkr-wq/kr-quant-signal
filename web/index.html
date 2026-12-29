@@ -1097,15 +1097,24 @@
       const cEl = document.getElementById("cm-change");
       cEl.textContent = chg.short;
       cEl.className = `font-mono font-semibold tabular-nums ${chg.cls}`;
-      document.getElementById("cm-period").textContent = `${dispWeeks}주 (${days}영업일)`;
+      document.getElementById("cm-period").textContent = `최근 ${dispWeeks}주 (${days}영업일 전 ~ 오늘)`;
 
-      const rawBars = chartsData?.tickers?.[normCode] || chartsData?.tickers?.[String(code || "").trim()] || null;
+      const rawAll = chartsData?.tickers?.[normCode] || chartsData?.tickers?.[String(code || "").trim()] || null;
+      const todayIso = signalsData?.market?.as_of_date || new Date().toISOString().slice(0, 10);
+      const rawBars = rawAll ? rawAll.filter(b => String(b[0]) <= todayIso) : null;
       if (!rawBars || rawBars.length < 2) {
         emptyEl.classList.remove("hidden");
         wrapEl.classList.add("hidden");
         modal.classList.remove("hidden");
         return;
       }
+
+      const startIdx = Math.max(0, rawBars.length - days);
+      const visibleBars = rawBars.slice(startIdx);
+      const fmtShortDate = (iso) => (String(iso).length >= 10 ? `${String(iso).slice(5, 7)}.${String(iso).slice(8, 10)}` : String(iso));
+      const fromLbl = fmtShortDate(visibleBars[0][0]);
+      const toLbl = fmtShortDate(visibleBars[visibleBars.length - 1][0]);
+      document.getElementById("cm-period").textContent = `최근 ${dispWeeks}주 (${fromLbl} ~ ${toLbl}, ${visibleBars.length}영업일)`;
 
       emptyEl.classList.add("hidden");
       wrapEl.classList.remove("hidden");
@@ -1134,15 +1143,17 @@
       const ctx = canvas.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Parse full history so indicators are warmed up before slicing visible window
-      const all = rawBars.map(b => ({
-        date: String(b[0]),
-        o: Number(b[1]),
-        h: Number(b[2]),
-        l: Number(b[3]),
-        c: Number(b[4]),
-        v: Number(b[5]) || 0
-      }));
+      // Parse full past history (up to today) so indicators are warmed up before slicing visible window
+      const all = rawBars
+        .map(b => ({
+          date: String(b[0]),
+          o: Number(b[1]),
+          h: Number(b[2]),
+          l: Number(b[3]),
+          c: Number(b[4]),
+          v: Number(b[5]) || 0
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date));
       const closes = all.map(b => b.c);
       const ma5 = calcSMA(closes, 5);
       const ma20 = calcSMA(closes, 20);
@@ -1158,6 +1169,7 @@
       const rsi14 = calcRSI(closes, 14);
       const rsiSig6 = calcSMANullable(rsi14, 6);
 
+      // Always slice the past `visibleDays` trading days ending at the latest date (today)
       const start = Math.max(0, all.length - visibleDays);
       const bars = all.slice(start);
       const n = bars.length;
