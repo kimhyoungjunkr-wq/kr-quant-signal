@@ -1,0 +1,37 @@
+universe:
+  include_kospi200: true
+  etf_top_n: 50                              # 거래대금 상위 국내 ETF 50개 포함
+  min_avg_trading_value_krw: 5_000_000_000   # 20일 평균 거래대금 50억 이상
+  history_years: 10                          # 과거 데이터 수집 기간 (년)
+
+prediction:
+  horizon_weeks: 4                           # 사용자 입력 예측/보유 기간 (1~10주 정수, 내부 환산: horizon_weeks * 5 거래일)
+  supported_horizons_weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  min_probability: 0.55                      # 사용자 입력 최소 상승 확률 임계값 (0.50 ~ 0.90)
+  prob_history_points: 20                    # 종목별 최근 4주(20영업일) 확률 추이 포인트 수
+
+portfolio:
+  max_positions: 7                           # 최대 동시 보유 종목 수 (5~10 범위)
+  daily_top_n: 3                             # 하루 추천할 최대 신규 매수 후보 수
+  stop_loss_weekly_atr_mult: 1.2             # 기간 비례 손절폭 = 1.2 * Weekly_ATR(14) * sqrt(horizon_weeks)
+  take_profit_weekly_atr_mult: 2.0           # 기간 비례 익절폭 = 2.0 * Weekly_ATR(14) * sqrt(horizon_weeks)
+
+rules:
+  enable_trend_filter: true                  # 중기 추세 건전성 필터 활성화 여부
+  min_price_krw: 2000                        # 동전주/초저가주 제외
+  max_daily_return_abs: 0.25                 # 전일 상한가/하한가 급등락 제외
+  max_volatility_20d: 0.08                   # 일간 변동성 8% 초과 극단 종목 제외
+
+notify:
+  channel: "gemini_briefing"                 # 알림 방식 2택: "gemini_briefing" | "kakao"
+  gemini_model: "gemini-2.5-flash"           # 제미나이 브리핑 사용 모델
+  gdrive_folder_id: "1lJRcRliKYb-wuBv2tikmOpXtFvFa0-pu"  # Google Drive '08 트레이딩 프로그램' 폴더 ID
+  gdrive_briefing_filename: "daily_briefing.md"          # 매일 자동 덮어쓰기 → 휴대폰 Gemini 앱 예약 작업이 읽는 파일
+  pwa_url: "https://kimhyoungjunkr-wq.github.io/kr-quant-signal/"  # GitHub Pages 모바일 PWA 주소
+
+backtest:
+  initial_train_years: 4                     # Walk-Forward 초기 학습 기간 (년)
+  step_months: 6                             # 재학습 주기 (개월)
+  commission_rate: 0.00015                   # 편도 수수료 0.015% (미래에셋 기준)
+  tax_rate: 0.0018                           # 매도 거래세 0.18% (ETF는 0% 자동 분기)
+  slippage_rate: 0.0005                      # 편도 슬리피지 0.05% (왕복 합계 약 0.31%)

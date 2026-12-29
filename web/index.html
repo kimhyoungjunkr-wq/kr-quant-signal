@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>K-Quant Signal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased m-0 p-0">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col bg-slate-950 border-x border-slate-800">
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <h1 class="text-base font-bold tracking-tight">K-Quant Signal</h1>
+            <span id="data-mode-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">로딩중</span>
+          </div>
+          <p id="as-of-label" class="text-xs text-slate-400 mt-0.5">KOSPI200 + 주요 ETF</p>
+        </div>
+        <span id="vix-badge" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700 font-mono">VIX -</span>
+      </div>
+
+      <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+        <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
+          <div class="text-slate-400">NASDAQ</div>
+          <div id="m-nasdaq" class="font-semibold tabular-nums">-</div>
+        </div>
+        <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
+          <div class="text-slate-400">SOX 반도체</div>
+          <div id="m-sox" class="font-semibold tabular-nums">-</div>
+        </div>
+        <div class="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
+          <div class="text-slate-400">USD/KRW</div>
+          <div id="m-fx" class="font-semibold tabular-nums">-</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 py-3 pb-24 space-y-4">
+      <!-- Interactive Controls -->
+      <section id="control-panel" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3.5">
+        <div>
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-semibold">보유·예측 기간 (1~10주)</span>
+            <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400">4주 (20영업일)</span>
+          </div>
+          <div id="week-chips" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-semibold">최소 상승 확률 기준</span>
+            <span id="prob-badge" class="font-mono font-bold tabular-nums text-sky-400">≥ 55%</span>
+          </div>
+          <input id="prob-slider" type="range" min="50" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
+          <div class="flex justify-between text-xs text-slate-400 mt-1 tabular-nums">
+            <span>50%</span><span>55%</span><span>65%+</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: SIGNALS -->
+      <section id="tab-signals" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">오늘의 추천 시그널 <span id="signal-count" class="text-sky-400 font-mono"></span></h2>
+          <span class="text-xs text-slate-400">체결 후 보유종목에 기록</span>
+        </div>
+        <div id="signal-list" class="space-y-3"></div>
+        <div id="empty-state" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-2">
+          <div class="text-sm font-bold">기준 충족 종목 없음 — 현금 보유 권장</div>
+          <p class="text-xs text-slate-400">선택한 기간과 최소 확률 기준을 넘는 종목이 없습니다.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: MY POSITIONS (LocalStorage) -->
+      <section id="tab-positions" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">내 보유종목 <span id="pos-count" class="text-sky-400 font-mono"></span></h2>
+          <button id="btn-open-add-pos" class="text-xs px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 font-semibold">+ 매수 기록</button>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <div class="text-slate-400">총 매입금액</div>
+            <div id="pos-total-cost" class="text-base font-bold tabular-nums mt-0.5">0원</div>
+          </div>
+          <div class="text-right">
+            <div class="text-slate-400">평가손익 (수익률)</div>
+            <div id="pos-total-pnl" class="text-base font-bold tabular-nums mt-0.5">0원 (0.0%)</div>
+          </div>
+        </div>
+        <div id="positions-list" class="space-y-3"></div>
+        <div id="positions-empty" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-2">
+          <div class="text-sm font-bold">기록된 보유종목이 없습니다</div>
+          <p class="text-xs text-slate-400">미래에셋에서 체결한 실제 매수단가를 입력하면 손절가·익절가가 자동 계산됩니다.</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: BACKTEST -->
+      <section id="tab-backtest" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">Purged Walk-Forward 검증</h2>
+          <span class="text-xs text-slate-400">왕복 비용 ~0.31% 반영</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3">
+            <div class="text-xs text-slate-400">실제 OOS 승률</div>
+            <div id="bt-winrate" class="text-lg font-bold tabular-nums text-emerald-400 mt-0.5">-</div>
+            <div id="bt-trades" class="text-xs text-slate-400 mt-0.5">-</div>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3">
+            <div class="text-xs text-slate-400">연환산 수익률 (CAGR)</div>
+            <div id="bt-cagr" class="text-lg font-bold tabular-nums text-sky-400 mt-0.5">-</div>
+            <div id="bt-alpha" class="text-xs text-emerald-400 mt-0.5">-</div>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3">
+            <div class="text-xs text-slate-400">샤프 비율 (Sharpe)</div>
+            <div id="bt-sharpe" class="text-lg font-bold tabular-nums mt-0.5">-</div>
+          </div>
+          <div class="rounded-xl bg-slate-900 border border-slate-800 p-3">
+            <div class="text-xs text-slate-400">최대 낙폭 (MDD)</div>
+            <div id="bt-mdd" class="text-lg font-bold tabular-nums text-blue-400 mt-0.5">-</div>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+          <div class="text-xs font-semibold">확률 구간별 실제 승률 (Calibration)</div>
+          <div id="calib-bars" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: NOTIFY & SETTINGS -->
+      <section id="tab-notify" class="hidden space-y-3">
+        <h2 class="text-sm font-bold">알림 방식 (2택: 제미나이 브리핑 / 카카오톡)</h2>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 grid grid-cols-2 gap-2 text-xs">
+          <button id="ch-gemini" class="py-2.5 px-3 rounded-xl font-semibold bg-sky-500 text-slate-950">제미나이 AI 브리핑</button>
+          <button id="ch-kakao" class="py-2.5 px-3 rounded-xl font-semibold bg-slate-950 text-slate-400 border border-slate-800">카카오톡 알림</button>
+        </div>
+        <div id="card-gemini" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="text-xs font-semibold text-sky-400">Gemini AI 모닝 브리핑 (Google Drive daily_briefing.md 연동)</div>
+          <pre id="gemini-preview" class="whitespace-pre-wrap text-xs leading-relaxed font-sans bg-slate-950 border border-slate-800 rounded-xl p-3"></pre>
+        </div>
+        <div id="card-kakao" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="text-xs font-semibold text-amber-400">카카오톡 '나와의 채팅' 미리보기</div>
+          <pre id="kakao-preview" class="whitespace-pre-wrap text-xs leading-relaxed font-sans bg-slate-950 border border-slate-800 rounded-xl p-3"></pre>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-slate-900 border-t border-slate-800 grid grid-cols-4 text-xs">
+      <button data-tab="signals" class="tab-btn py-2.5 flex flex-col items-center gap-1 font-semibold text-sky-400"><span>시그널</span></button>
+      <button data-tab="positions" class="tab-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><span>보유종목</span></button>
+      <button data-tab="backtest" class="tab-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><span>백테스트</span></button>
+      <button data-tab="notify" class="tab-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><span>알림·설정</span></button>
+    </nav>
+
+    <!-- Stock Detail Modal -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-40 bg-black/60 flex items-end justify-center">
+      <div class="w-full max-w-md rounded-t-3xl bg-slate-900 border-t border-slate-800 p-5 space-y-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="flex items-center gap-2"><h3 id="m-name" class="text-base font-bold"></h3><span id="m-code" class="text-xs font-mono text-slate-400"></span></div>
+            <p id="m-sector" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <button id="m-close" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800">닫기</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+            <div class="text-slate-400">현재가</div>
+            <div id="m-price" class="font-bold tabular-nums mt-0.5"></div>
+            <div id="m-change" class="font-mono font-semibold tabular-nums mt-0.5"></div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+            <div class="text-slate-400">예상 손절폭</div>
+            <div id="m-stop" class="font-bold tabular-nums text-blue-500 mt-0.5"></div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+            <div class="text-slate-400">예상 익절폭</div>
+            <div id="m-target" class="font-bold tabular-nums text-red-500 mt-0.5"></div>
+          </div>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">지난 4주(20포인트) 상승확률 변화</span>
+            <span id="m-trend-delta" class="font-mono font-semibold tabular-nums"></span>
+          </div>
+          <div id="m-trend-chart"></div>
+          <div class="flex justify-between text-slate-400 font-mono"><span>-4주</span><span>-3주</span><span>-2주</span><span>-1주</span><span>오늘</span></div>
+        </div>
+        <ul id="m-reasons" class="list-disc pl-4 space-y-1 text-xs text-slate-300"></ul>
+        <button id="m-record-buy" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-semibold">실제 매수단가 기록하기</button>
+      </div>
+    </div>
+
+    <!-- Add Position Modal -->
+    <div id="add-pos-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end justify-center">
+      <div class="w-full max-w-md rounded-t-3xl bg-slate-900 border-t border-slate-800 p-5 space-y-3.5 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">실제 매수단가 기록</h3>
+          <button id="ap-close" class="px-2.5 py-1 rounded-lg bg-slate-800">닫기</button>
+        </div>
+        <select id="ap-stock" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2"></select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ap-price" type="number" step="50" placeholder="실제 매수단가(원)" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
+          <input id="ap-qty" type="number" min="1" value="10" placeholder="수량(주)" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ap-weeks" type="number" min="1" max="10" value="4" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
+          <input id="ap-date" type="date" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-mono" />
+        </div>
+        <button id="ap-save" class="w-full py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold">내 보유종목에 저장</button>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-100 text-slate-950 text-xs font-semibold">저장되었습니다</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "kquant_pwa_positions_v1";
+    let signalsData = null;
+    let backtestData = null;
+    let briefingData = null;
+    let state = { tab: "signals", horizonWeeks: 4, minProb: 55, selected: null, positions: [] };
+
+    const fmtNum = (n) => Math.round(n).toLocaleString("ko-KR");
+    const fmtWon = (n) => Math.round(n / 50) * 50;
+
+    function fmtChange(chg, pct) {
+      if (chg > 0) return { cls: "text-red-500", text: `▲ ${fmtNum(Math.abs(chg))} (+${pct.toFixed(2)}%)`, short: `▲ +${pct.toFixed(2)}%` };
+      if (chg < 0) return { cls: "text-blue-500", text: `▼ ${fmtNum(Math.abs(chg))} (${pct.toFixed(2)}%)`, short: `▼ ${pct.toFixed(2)}%` };
+      return { cls: "text-slate-400", text: "0 (0.00%)", short: "0.00%" };
+    }
+
+    function buildSparkline(pts, threshold, height = 48) {
+      if (!pts || pts.length < 2) return "";
+      const W = 320, H = height, px = 6, py = 6;
+      const minV = Math.min(...pts, threshold) - 2.5;
+      const maxV = Math.max(...pts, threshold) + 2.5;
+      const toX = (i) => px + (i / (pts.length - 1)) * (W - px * 2);
+      const toY = (v) => H - py - ((v - minV) / (maxV - minV)) * (H - py * 2);
+      const line = pts.map((v, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(" ");
+      const area = `${line} L${toX(pts.length - 1).toFixed(1)},${H - py} L${toX(0).toFixed(1)},${H - py} Z`;
+      const delta = pts[pts.length - 1] - pts[0];
+      const color = delta >= 0 ? "#ef4444" : "#3b82f6";
+      const ticks = [5, 10, 15].filter(i => i < pts.length).map(i =>
+        `<line x1="${toX(i).toFixed(1)}" y1="${py}" x2="${toX(i).toFixed(1)}" y2="${H - py}" stroke="#334155" stroke-width="1" stroke-dasharray="2 2"/>`
+      ).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">${ticks}<line x1="${px}" y1="${toY(threshold).toFixed(1)}" x2="${W - px}" y2="${toY(threshold).toFixed(1)}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/><path d="${area}" fill="${color}" opacity="0.14"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2"/><circle cx="${toX(pts.length - 1).toFixed(1)}" cy="${toY(pts[pts.length - 1]).toFixed(1)}" r="3.2" fill="${color}"/></svg>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 1800);
+    }
+
+    async function loadData() {
+      try {
+        state.positions = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch { state.positions = []; }
+
+      try {
+        const [sRes, bRes, gRes] = await Promise.all([
+          fetch("./data/signals.json"),
+          fetch("./data/backtest.json").catch(() => null),
+          fetch("./data/briefing.json").catch(() => null)
+        ]);
+        if (sRes && sRes.ok) {
+          signalsData = await sRes.json();
+          state.horizonWeeks = signalsData.config?.horizon_weeks || 4;
+          state.minProb = Math.round((signalsData.config?.min_probability || 0.55) * 100);
+          document.getElementById("prob-slider").value = state.minProb;
+          document.getElementById("data-mode-badge").textContent = "실시간 데이터";
+        }
+        if (bRes && bRes.ok) backtestData = await bRes.json();
+        if (gRes && gRes.ok) briefingData = await gRes.json();
+      } catch (e) {
+        document.getElementById("data-mode-badge").textContent = "데이터 대기중";
+      }
+      renderAll();
+    }
+
+    function renderHeader() {
+      if (!signalsData) return;
+      const m = signalsData.market;
+      document.getElementById("as-of-label").textContent = `${m.as_of_date} 기준 · KOSPI200 + 주요 ETF`;
+      document.getElementById("vix-badge").textContent = `VIX ${m.vix}`;
+      const fmtM = (elId, val) => {
+        const el = document.getElementById(elId);
+        el.textContent = `${val >= 0 ? "+" : ""}${val}%`;
+        el.className = `font-semibold tabular-nums ${val >= 0 ? "text-red-400" : "text-blue-400"}`;
+      };
+      fmtM("m-nasdaq", m.nasdaq_ret_1d_pct);
+      fmtM("m-sox", m.sox_ret_1d_pct);
+      fmtM("m-fx", m.usdkrw_ret_1d_pct);
+    }
+
+    function renderWeekChips() {
+      const wrap = document.getElementById("week-chips");
+      wrap.innerHTML = "";
+      for (let w = 1; w <= 10; w++) {
+        const active = w === state.horizonWeeks;
+        const btn = document.createElement("button");
+        btn.textContent = `${w}주`;
+        btn.className = active
+          ? "shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950"
+          : "shrink-0 px-3 py-1.5 rounded-lg text-xs bg-slate-950 text-slate-400 border border-slate-800";
+        btn.onclick = () => { state.horizonWeeks = w; renderAll(); };
+        wrap.appendChild(btn);
+      }
+      document.getElementById("horizon-badge").textContent = `${state.horizonWeeks}주 (${state.horizonWeeks * 5}영업일)`;
+      document.getElementById("prob-badge").textContent = `≥ ${state.minProb}%`;
+    }
+
+    function renderSignals() {
+      const list = document.getElementById("signal-list");
+      const empty = document.getElementById("empty-state");
+      list.innerHTML = "";
+      if (!signalsData) { empty.classList.remove("hidden"); return; }
+
+      const wKey = String(state.horizonWeeks);
+      const items = (signalsData.universe_signals || [])
+        .filter(s => (s.probs?.[wKey] || 0) >= state.minProb)
+        .sort((a, b) => (b.probs?.[wKey] || 0) - (a.probs?.[wKey] || 0));
+
+      document.getElementById("signal-count").textContent = `(${items.length}종목)`;
+      if (!items.length) { empty.classList.remove("hidden"); return; }
+      empty.classList.add("hidden");
+
+      items.forEach((s, idx) => {
+        const prob = s.probs[wKey];
+        const hist = s.prob_history_20?.[wKey] || [prob];
+        const delta = +(hist[hist.length - 1] - hist[0]).toFixed(1);
+        const bar = s.barriers?.[wKey] || { stop_pct: 5, target_pct: 10 };
+        const chg = fmtChange(s.change || 0, s.change_pct || 0);
+
+        const card = document.createElement("div");
+        card.className = "rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 cursor-pointer";
+        card.onclick = () => openModal(s);
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-mono text-slate-400">#${idx + 1}</span>
+                <span class="text-sm font-bold">${s.name}</span>
+                <span class="text-xs font-mono text-slate-400">${s.code}</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1 text-xs tabular-nums">
+                <span class="font-bold text-sm">${fmtNum(s.price)}원</span>
+                <span class="font-mono font-semibold ${chg.cls}">${chg.text}</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-base font-bold font-mono tabular-nums text-sky-400">${prob.toFixed(1)}%</div>
+              <div class="text-xs text-slate-400">${state.horizonWeeks}주 예측</div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">지난 4주(20p) 확률 추이 · 점선 ${state.minProb}%</span>
+              <span class="font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}">${delta >= 0 ? "▲ +" : "▼ "}${delta}%p</span>
+            </div>
+            ${buildSparkline(hist, state.minProb, 48)}
+            <div class="flex justify-between text-xs text-slate-400 font-mono"><span>-4주</span><span>-3주</span><span>-2주</span><span>-1주</span><span>오늘</span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5 flex justify-between"><span class="text-slate-400">예상 손절폭</span><span class="font-mono font-semibold text-blue-500">-${bar.stop_pct}%</span></div>
+            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5 flex justify-between"><span class="text-slate-400">예상 익절폭</span><span class="font-mono font-semibold text-red-500">+${bar.target_pct}%</span></div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function renderPositions() {
+      const list = document.getElementById("positions-list");
+      const empty = document.getElementById("positions-empty");
+      list.innerHTML = "";
+      document.getElementById("pos-count").textContent = `(${state.positions.length}종목)`;
+      if (!state.positions.length) {
+        empty.classList.remove("hidden");
+        document.getElementById("pos-total-cost").textContent = "0원";
+        document.getElementById("pos-total-pnl").textContent = "0원 (0.0%)";
+        return;
+      }
+      empty.classList.add("hidden");
+      let totalCost = 0, totalVal = 0;
+      const allMap = new Map((signalsData?.universe_signals || []).map(s => [s.code, s]));
+
+      state.positions.forEach(p => {
+        const s = allMap.get(p.code) || { name: p.name || p.code, price: p.buyPrice, change: 0, change_pct: 0, weekly_atr_pct: 3.5 };
+        const scale = Math.sqrt(p.weeks);
+        const stopPct = +(s.weekly_atr_pct * 1.2 * scale).toFixed(1);
+        const targetPct = +(s.weekly_atr_pct * 2.0 * scale).toFixed(1);
+        const stopPx = fmtWon(p.buyPrice * (1 - stopPct / 100));
+        const targetPx = fmtWon(p.buyPrice * (1 + targetPct / 100));
+        const pnl = (s.price - p.buyPrice) * p.qty;
+        const pnlPct = ((s.price - p.buyPrice) / p.buyPrice) * 100;
+        totalCost += p.buyPrice * p.qty;
+        totalVal += s.price * p.qty;
+        const chg = fmtChange(s.change || 0, s.change_pct || 0);
+
+        const card = document.createElement("div");
+        card.className = "rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 text-xs";
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="font-bold text-sm">${s.name} <span class="font-mono text-xs text-slate-400">${p.code}</span></div>
+              <div class="text-slate-400 mt-0.5">매수 ${fmtNum(p.buyPrice)}원 × ${p.qty}주 · 목표 ${p.weeks}주</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-sm tabular-nums ${pnl >= 0 ? "text-red-500" : "text-blue-500"}">${pnl >= 0 ? "▲ +" : "▼ "}${pnlPct.toFixed(1)}%</div>
+              <div><span class="font-semibold">${fmtNum(s.price)}원</span> <span class="font-mono ${chg.cls}">${chg.short}</span></div>
+            </div>
+          </div>
+          <div class="flex justify-between font-mono">
+            <span class="text-blue-500">손절 ${fmtNum(stopPx)}원</span>
+            <span class="text-red-500">익절 ${fmtNum(targetPx)}원</span>
+          </div>
+          <div class="flex gap-2">
+            <button data-copy="${p.id}" class="flex-1 py-2 rounded-xl bg-slate-800 font-semibold">자동감시주문 값 복사</button>
+            <button data-del="${p.id}" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">청산</button>
+          </div>
+        `;
+        card.querySelector(`[data-copy="${p.id}"]`).onclick = () => {
+          navigator.clipboard?.writeText(`[미래에셋 자동감시주문] ${s.name}(${p.code}) | 매수 ${fmtNum(p.buyPrice)}원 | 손절 ${fmtNum(stopPx)}원 | 익절 ${fmtNum(targetPx)}원`);
+          showToast("자동감시주문 기준가를 복사했습니다");
+        };
+        card.querySelector(`[data-del="${p.id}"]`).onclick = () => {
+          state.positions = state.positions.filter(x => x.id !== p.id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.positions));
+          renderPositions();
+        };
+        list.appendChild(card);
+      });
+
+      const totPnl = totalVal - totalCost;
+      const totPct = totalCost > 0 ? (totPnl / totalCost) * 100 : 0;
+      document.getElementById("pos-total-cost").textContent = `${fmtNum(totalCost)}원`;
+      const el = document.getElementById("pos-total-pnl");
+      el.textContent = `${totPnl >= 0 ? "+" : ""}${fmtNum(totPnl)}원 (${totPct >= 0 ? "+" : ""}${totPct.toFixed(1)}%)`;
+      el.className = `text-base font-bold tabular-nums mt-0.5 ${totPnl >= 0 ? "text-red-500" : "text-blue-500"}`;
+    }
+
+    function renderBacktest() {
+      if (!backtestData?.metrics) return;
+      const m = backtestData.metrics;
+      document.getElementById("bt-winrate").textContent = `${(m.win_rate * 100).toFixed(1)}%`;
+      document.getElementById("bt-trades").textContent = `총 ${m.trade_count}회 거래`;
+      document.getElementById("bt-cagr").textContent = `${(m.cagr * 100).toFixed(1)}%`;
+      document.getElementById("bt-alpha").textContent = `KOSPI200 대비 ${(m.alpha_cagr * 100).toFixed(1)}%p`;
+      document.getElementById("bt-sharpe").textContent = `${m.sharpe}`;
+      document.getElementById("bt-mdd").textContent = `${(m.mdd * 100).toFixed(1)}%`;
+      document.getElementById("calib-bars").innerHTML = (m.calibration || []).map(c => {
+        const pct = c.actual_win_rate != null ? (c.actual_win_rate * 100).toFixed(1) : "-";
+        return `<div class="flex items-center gap-2"><span class="w-16 text-slate-400">${c.bucket}</span><div class="flex-1 h-2 rounded-full bg-slate-950 overflow-hidden"><div class="h-full bg-sky-400" style="width:${c.actual_win_rate ? c.actual_win_rate * 100 : 0}%"></div></div><span class="w-14 text-right font-mono">${pct}%</span></div>`;
+      }).join("");
+    }
+
+    function renderNotify() {
+      document.getElementById("gemini-preview").textContent = briefingData?.markdown || "아직 생성된 제미나이 브리핑이 없습니다. `python -m src.cli signal --notify` 실행 후 자동 표시됩니다.";
+      if (signalsData) {
+        const w = state.horizonWeeks;
+        const recs = (signalsData.universe_signals || [])
+          .filter(s => (s.probs?.[String(w)] || 0) >= state.minProb)
+          .slice(0, 3);
+        let k = `[퀀트 시그널] ${signalsData.market.as_of_date}\n보유 ${w}주 | 기준 ≥ ${state.minProb}%\n\n`;
+        k += recs.length ? recs.map((s, i) => `${i + 1}. ${s.name}(${s.code}) ${s.probs[String(w)]}%`).join("\n") : "충족 종목 없음 — 현금 보유 권장";
+        document.getElementById("kakao-preview").textContent = k;
+      }
+    }
+
+    function openModal(s) {
+      state.selected = s;
+      const wKey = String(state.horizonWeeks);
+      const bar = s.barriers?.[wKey] || { stop_pct: 5, target_pct: 10 };
+      const hist = s.prob_history_20?.[wKey] || [s.probs[wKey]];
+      const delta = +(hist[hist.length - 1] - hist[0]).toFixed(1);
+      const chg = fmtChange(s.change || 0, s.change_pct || 0);
+      document.getElementById("m-name").textContent = s.name;
+      document.getElementById("m-code").textContent = s.code;
+      document.getElementById("m-sector").textContent = `${s.asset_type} · ${s.sector} · ${state.horizonWeeks}주 확률 ${s.probs[wKey]}%`;
+      document.getElementById("m-price").textContent = `${fmtNum(s.price)}원`;
+      const cEl = document.getElementById("m-change");
+      cEl.textContent = chg.short;
+      cEl.className = `font-mono font-semibold tabular-nums mt-0.5 ${chg.cls}`;
+      document.getElementById("m-stop").textContent = `-${bar.stop_pct}%`;
+      document.getElementById("m-target").textContent = `+${bar.target_pct}%`;
+      const dEl = document.getElementById("m-trend-delta");
+      dEl.textContent = `${hist[0]}% → ${hist[hist.length - 1]}% (${delta >= 0 ? "▲ +" : "▼ "}${delta}%p)`;
+      dEl.className = `font-mono font-semibold ${delta >= 0 ? "text-red-500" : "text-blue-500"}`;
+      document.getElementById("m-trend-chart").innerHTML = buildSparkline(hist, state.minProb, 76);
+      document.getElementById("m-reasons").innerHTML = (s.reasons || []).map(r => `<li>${r}</li>`).join("");
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    function renderAll() { renderHeader(); renderWeekChips(); renderSignals(); renderPositions(); renderBacktest(); renderNotify(); }
+
+    document.getElementById("prob-slider").oninput = (e) => { state.minProb = parseInt(e.target.value, 10); renderAll(); };
+    document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => {
+      state.tab = b.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach(x => {
+        x.classList.toggle("text-sky-400", x.dataset.tab === state.tab);
+        x.classList.toggle("text-slate-400", x.dataset.tab !== state.tab);
+      });
+      document.getElementById("control-panel").classList.toggle("hidden", state.tab === "positions");
+      ["signals", "positions", "backtest", "notify"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", state.tab !== t));
+    });
+    document.getElementById("m-close").onclick = () => document.getElementById("detail-modal").classList.add("hidden");
+    document.getElementById("m-record-buy").onclick = () => {
+      document.getElementById("detail-modal").classList.add("hidden");
+      openAddPos(state.selected);
+    };
+    function openAddPos(s) {
+      const sel = document.getElementById("ap-stock");
+      const list = signalsData?.universe_signals || [];
+      sel.innerHTML = list.map(x => `<option value="${x.code}">${x.name} (${x.code})</option>`).join("");
+      if (s) { sel.value = s.code; document.getElementById("ap-price").value = s.price; }
+      document.getElementById("ap-weeks").value = state.horizonWeeks;
+      document.getElementById("ap-date").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("add-pos-modal").classList.remove("hidden");
+    }
+    document.getElementById("btn-open-add-pos").onclick = () => openAddPos(null);
+    document.getElementById("ap-close").onclick = () => document.getElementById("add-pos-modal").classList.add("hidden");
+    document.getElementById("ap-save").onclick = () => {
+      const code = document.getElementById("ap-stock").value;
+      const s = (signalsData?.universe_signals || []).find(x => x.code === code);
+      const buyPrice = parseFloat(document.getElementById("ap-price").value);
+      const qty = parseInt(document.getElementById("ap-qty").value, 10) || 1;
+      const weeks = Math.max(1, Math.min(10, parseInt(document.getElementById("ap-weeks").value, 10) || 4));
+      if (!buyPrice || buyPrice <= 0) return;
+      state.positions.unshift({ id: "p" + Date.now(), code, name: s?.name || code, buyPrice, qty, weeks });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.positions));
+      document.getElementById("add-pos-modal").classList.add("hidden");
+      renderPositions();
+      showToast("내 보유종목에 저장되었습니다");
+    };
+    document.getElementById("ch-gemini").onclick = () => {
+      document.getElementById("card-gemini").classList.remove("hidden");
+      document.getElementById("card-kakao").classList.add("hidden");
+    };
+    document.getElementById("ch-kakao").onclick = () => {
+      document.getElementById("card-kakao").classList.remove("hidden");
+      document.getElementById("card-gemini").classList.add("hidden");
+    };
+
+    loadData();
+  </script>
+</body>
+</html>

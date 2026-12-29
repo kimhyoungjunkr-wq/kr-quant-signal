@@ -1,0 +1,89 @@
+name: Daily Quant Signal & Mobile PWA Deploy
+
+on:
+  schedule:
+    # Mon-Fri 08:05 KST (Sun-Thu 23:05 UTC)
+    - cron: "5 23 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      horizon_weeks:
+        description: "예측/보유 기간 (1~10주)"
+        required: false
+        default: "4"
+      min_probability:
+        description: "최소 상승 확률 임계값 (예: 0.55)"
+        required: false
+        default: "0.55"
+      notify_channel:
+        description: "알림 방식 (gemini_briefing 또는 kakao)"
+        required: false
+        type: choice
+        default: "gemini_briefing"
+        options:
+          - gemini_briefing
+          - kakao
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  daily-signal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Download cached Parquet data & models from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p data models
+          gh release download latest-artifacts --pattern "*.parquet" --dir data --clobber || true
+          gh release download latest-artifacts --pattern "*.joblib" --dir models --clobber || true
+
+      - name: Incremental market data collection
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: |
+          python -m src.cli collect
+
+      - name: Generate daily signals & send notification
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+        run: |
+          HORIZON="${{ github.event.inputs.horizon_weeks || '4' }}"
+          MIN_PROB="${{ github.event.inputs.min_probability || '0.55' }}"
+          CHANNEL="${{ github.event.inputs.notify_channel || 'gemini_briefing' }}"
+          python -m src.cli signal \
+            --horizon-weeks "$HORIZON" \
+            --min-prob "$MIN_PROB" \
+            --notify-channel "$CHANNEL" \
+            --notify \
+            --check-trading-day
+
+      - name: Upload PWA static site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy Mobile PWA to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
