@@ -1,0 +1,10 @@
+{
+  "name": "K-Quant Signal",
+  "short_name": "K-Quant",
+  "description": "국내 주식(KOSPI200 + ETF) 1~10주 퀀트·ML 시그널 및 보유종목 관리",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ko"
+}

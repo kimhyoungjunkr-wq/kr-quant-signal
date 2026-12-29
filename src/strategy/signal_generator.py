@@ -1,0 +1,174 @@
+"""Daily multi-horizon signal generator with 20-point (4-week) probability history."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import pandas as pd
+
+from src.config import StrategyConfig
+from src.strategy.model import HorizonModelArtifact, compute_barrier_pcts, predict_calibrated_proba
+from src.strategy.rules import apply_quant_rules
+
+
+def _build_reasons(row: pd.Series) -> tuple[list[str], list[str]]:
+    """Build concise tags and human-readable ML signal reasons from causal feature values."""
+    tags: list[str] = []
+    reasons: list[str] = []
+
+    if str(row.get("asset_type", "")).upper() == "ETF":
+        tags.append("거래세 면제")
+        reasons.append("ETF 매도 거래세 0% — 왕복 거래비용 최소화 유리")
+
+    f10 = float(row.get("foreign_flow_10d", 0.0) or 0.0)
+    i10 = float(row.get("inst_flow_10d", 0.0) or 0.0)
+    f_consec = int(row.get("foreign_consec_days", 0) or 0)
+    if f10 > 0.02:
+        tags.append(f"외인 {max(f_consec, 2)}일 순매수" if f_consec >= 2 else "외인 수급 유입")
+        reasons.append(f"외국인 2주 누적 순매수 강도 양호 (+{f10 * 100:.1f}%)")
+    if i10 > 0.02:
+        tags.append("기관 순매수")
+        reasons.append(f"기관 2주 누적 순매수 유입 (+{i10 * 100:.1f}%)")
+
+    sox_1d = float(row.get("sox_ret_1d", 0.0) or 0.0) * 100.0
+    if abs(sox_1d) >= 1.0:
+        tags.append(f"SOX {sox_1d:+.1f}%")
+        reasons.append(f"전일 필라델피아 반도체 지수(SOX) {sox_1d:+.2f}% 마감")
+
+    ma120 = float(row.get("ma120_disp", 0.0) or 0.0) * 100.0
+    if ma120 > 0:
+        tags.append("120일선 상방")
+        reasons.append(f"120일 이동평균선 대비 {ma120:+.1f}% 중기 추세 건전")
+
+    rsi = float(row.get("rsi_14", 50.0) or 50.0)
+    if 40 <= rsi <= 65:
+        reasons.append(f"RSI(14) {rsi:.1f} — 과열 전 안정적 진입 구간")
+
+    if not tags:
+        tags.append("퀀트 필터 통과")
+    if not reasons:
+        reasons.append("다중 기술적 지표 및 글로벌 거시 결합 모델 상위 점수")
+
+    return tags[:3], reasons[:3]
+
+
+def generate_daily_signals(
+    feature_df: pd.DataFrame,
+    models_by_week: dict[int, HorizonModelArtifact],
+    cfg: StrategyConfig,
+    oos_win_by_week: dict[int, float] | None = None,
+) -> dict:
+    """Generate multi-horizon signal payload for both notifications and the mobile PWA.
+
+    Includes:
+    - All rule-passing tickers on the latest date with calibrated probabilities for each
+      available horizon (1..10w) AND their past 20 trading days (4 weeks) probability history.
+    - Filtered top-N recommendations for the active `cfg.prediction.horizon_weeks` and
+      `cfg.prediction.min_probability`.
+    """
+    if feature_df.empty:
+        raise ValueError("feature_df is empty; cannot generate signals.")
+
+    df = feature_df.sort_values(["code", "date"]).copy()
+    latest_date = pd.to_datetime(df["date"]).max()
+    hist_pts = cfg.prediction.prob_history_points
+
+    unique_dates = sorted(pd.to_datetime(df["date"]).unique())
+    recent_dates = unique_dates[-hist_pts:]
+    recent_df = df[df["date"].isin(recent_dates)].copy()
+
+    # Predict calibrated probabilities for every loaded horizon across the recent 20-day window
+    for w, artifact in sorted(models_by_week.items()):
+        recent_df[f"prob_w{w}"] = predict_calibrated_proba(artifact, recent_df)
+
+    latest_df = recent_df[recent_df["date"] == latest_date].copy()
+    latest_df["rule_pass"] = apply_quant_rules(latest_df, cfg)
+
+    # Market regime snapshot from latest row
+    sample_row = latest_df.iloc[0]
+    market = {
+        "as_of_date": latest_date.strftime("%Y-%m-%d"),
+        "nasdaq_ret_1d_pct": round(float(sample_row.get("nasdaq_ret_1d", 0.0) or 0.0) * 100.0, 2),
+        "sox_ret_1d_pct": round(float(sample_row.get("sox_ret_1d", 0.0) or 0.0) * 100.0, 2),
+        "sp500_ret_1d_pct": round(float(sample_row.get("sp500_ret_1d", 0.0) or 0.0) * 100.0, 2),
+        "vix": round(float(sample_row.get("vix_level", 18.0) or 18.0), 1),
+        "usdkrw_ret_1d_pct": round(float(sample_row.get("usdkrw_ret_1d", 0.0) or 0.0) * 100.0, 2),
+    }
+
+    # Pre-group recent 20-day history per ticker
+    hist_by_code = {
+        str(code): grp.sort_values("date")
+        for code, grp in recent_df.groupby("code", sort=False)
+    }
+
+    items: list[dict] = []
+    passing_df = latest_df[latest_df["rule_pass"]].copy()
+    for _, row in passing_df.iterrows():
+        code = str(row["code"]).zfill(6)
+        w_atr = float(row.get("weekly_atr_14_pct", 0.03) or 0.03)
+        close_px = float(row["close"])
+        chg = float(row.get("price_change", 0.0) or 0.0)
+        chg_pct = float(row.get("price_change_pct", 0.0) or 0.0)
+        tags, reasons = _build_reasons(row)
+
+        probs: dict[str, float] = {}
+        prob_history_20: dict[str, list[float]] = {}
+        barriers: dict[str, dict[str, float]] = {}
+
+        code_hist = hist_by_code.get(code)
+        for w in sorted(models_by_week.keys()):
+            p_val = round(float(row[f"prob_w{w}"]) * 100.0, 1)
+            probs[str(w)] = p_val
+            if code_hist is not None and f"prob_w{w}" in code_hist.columns:
+                series = [round(float(x) * 100.0, 1) for x in code_hist[f"prob_w{w}"].tail(hist_pts)]
+                prob_history_20[str(w)] = series
+            else:
+                prob_history_20[str(w)] = [p_val]
+
+            stop_p, target_p = compute_barrier_pcts(w_atr, w, cfg)
+            barriers[str(w)] = {
+                "stop_pct": round(float(stop_p) * 100.0, 1),
+                "target_pct": round(float(target_p) * 100.0, 1),
+            }
+
+        items.append(
+            {
+                "code": code,
+                "name": str(row.get("name", code)),
+                "asset_type": str(row.get("asset_type", "STOCK")),
+                "sector": str(row.get("sector", "KOSPI200")),
+                "price": round(close_px),
+                "change": round(chg),
+                "change_pct": round(chg_pct, 2),
+                "weekly_atr_pct": round(w_atr * 100.0, 2),
+                "probs": probs,
+                "prob_history_20": prob_history_20,
+                "barriers": barriers,
+                "tags": tags,
+                "reasons": reasons,
+            }
+        )
+
+    # Filter active recommendations for configured horizon & min_probability
+    active_w = str(cfg.prediction.horizon_weeks)
+    min_prob_pct = round(cfg.prediction.min_probability * 100.0, 2)
+    recommendations = [
+        item for item in items if item["probs"].get(active_w, 0.0) >= min_prob_pct
+    ]
+    recommendations.sort(key=lambda x: x["probs"].get(active_w, 0.0), reverse=True)
+    recommendations = recommendations[: cfg.portfolio.daily_top_n]
+
+    return {
+        "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "config": {
+            "horizon_weeks": cfg.prediction.horizon_weeks,
+            "min_probability": cfg.prediction.min_probability,
+            "daily_top_n": cfg.portfolio.daily_top_n,
+            "notify_channel": cfg.notify.channel,
+            "pwa_url": cfg.notify.pwa_url,
+        },
+        "market": market,
+        "oos_win_by_week": oos_win_by_week or {},
+        "recommendations": recommendations,
+        "universe_signals": items,
+    }
