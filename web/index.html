@@ -1157,8 +1157,24 @@
     }
 
     let chartModalHistoryPushed = false;
+    let addPosModalHistoryPushed = false;
     let activeChartCode = null;
     let activeChartWeeks = null;
+
+    function closeAddPosModal(fromPopState = false) {
+      state.editingId = null;
+      const modal = document.getElementById("add-pos-modal");
+      if (!modal.classList.contains("hidden")) {
+        modal.classList.add("hidden");
+      }
+      unlockBodyScroll();
+      if (addPosModalHistoryPushed) {
+        addPosModalHistoryPushed = false;
+        if (!fromPopState) {
+          history.back();
+        }
+      }
+    }
 
     function getTodayKstIso() {
       return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -1831,8 +1847,14 @@
       document.getElementById("ap-date").value = new Date().toISOString().slice(0, 10);
       document.getElementById("ap-custom-wrap").classList.toggle("hidden", sel.value !== CUSTOM_STOCK_VAL);
       updateAddPosPreview();
-      document.getElementById("add-pos-modal").classList.remove("hidden");
+      const modal = document.getElementById("add-pos-modal");
+      const wasHidden = modal.classList.contains("hidden");
+      modal.classList.remove("hidden");
       lockBodyScroll();
+      if (wasHidden && !addPosModalHistoryPushed) {
+        history.pushState({ addPosModalOpen: true }, "");
+        addPosModalHistoryPushed = true;
+      }
     }
 
     function openEditPos(p) {
@@ -1863,8 +1885,14 @@
       document.getElementById("ap-date").value = p.buyDate || new Date().toISOString().slice(0, 10);
       document.getElementById("ap-custom-wrap").classList.toggle("hidden", sel.value !== CUSTOM_STOCK_VAL);
       updateAddPosPreview();
-      document.getElementById("add-pos-modal").classList.remove("hidden");
+      const modal = document.getElementById("add-pos-modal");
+      const wasHidden = modal.classList.contains("hidden");
+      modal.classList.remove("hidden");
       lockBodyScroll();
+      if (wasHidden && !addPosModalHistoryPushed) {
+        history.pushState({ addPosModalOpen: true }, "");
+        addPosModalHistoryPushed = true;
+      }
     }
 
     function renderAll() {
@@ -1909,6 +1937,10 @@
       }
     };
     window.addEventListener("popstate", () => {
+      if (addPosModalHistoryPushed || !document.getElementById("add-pos-modal").classList.contains("hidden")) {
+        closeAddPosModal(true);
+        return;
+      }
       if (chartModalHistoryPushed || !document.getElementById("chart-modal").classList.contains("hidden")) {
         closeChartModal(true);
       }
@@ -1921,11 +1953,7 @@
     }, { passive: false });
 
     document.getElementById("btn-open-add-pos").onclick = () => openAddPos(null);
-    document.getElementById("ap-close").onclick = () => {
-      state.editingId = null;
-      document.getElementById("add-pos-modal").classList.add("hidden");
-      unlockBodyScroll();
-    };
+    document.getElementById("ap-close").onclick = () => closeAddPosModal(false);
     const addPosModalEl = document.getElementById("add-pos-modal");
     addPosModalEl.addEventListener("touchmove", (e) => {
       if (e.target === addPosModalEl) e.preventDefault();
@@ -1991,8 +2019,7 @@
         );
         state.editingId = null;
         savePositions();
-        document.getElementById("add-pos-modal").classList.add("hidden");
-        unlockBodyScroll();
+        closeAddPosModal(false);
         renderPositions();
         showToast(`${name} 수정·저장되었습니다`);
       } else {
@@ -2007,8 +2034,7 @@
           customPrice
         });
         savePositions();
-        document.getElementById("add-pos-modal").classList.add("hidden");
-        unlockBodyScroll();
+        closeAddPosModal(false);
         renderPositions();
         switchTab("positions");
         const matchedAfter = findSignalStock(code, name);
