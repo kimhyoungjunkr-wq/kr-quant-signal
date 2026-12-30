@@ -2,15 +2,15 @@ name: Refresh Intraday Prices & Deploy PWA
 
 on:
   schedule:
-    # Mon-Fri KST (UTC = KST - 9h):
-    # 10:00 KST -> 01:00 UTC
-    # 12:00 KST -> 03:00 UTC
-    # 14:00 KST -> 05:00 UTC
-    # 15:40 KST -> 06:40 UTC
-    - cron: "0 1 * * 1-5"
-    - cron: "0 3 * * 1-5"
-    - cron: "0 5 * * 1-5"
-    - cron: "40 6 * * 1-5"
+    # Mon-Fri KST (UTC = KST - 9h), staggered off :00/:40 to reduce Actions delay:
+    # 10:07 KST -> 01:07 UTC
+    # 12:07 KST -> 03:07 UTC
+    # 14:07 KST -> 05:07 UTC
+    # 15:47 KST -> 06:47 UTC
+    - cron: "7 1 * * 1-5"
+    - cron: "7 3 * * 1-5"
+    - cron: "7 5 * * 1-5"
+    - cron: "47 6 * * 1-5"
   workflow_dispatch:
 
 permissions:
