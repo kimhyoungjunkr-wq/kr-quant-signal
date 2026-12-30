@@ -941,21 +941,31 @@
         card.querySelector("[data-move-up]").onclick = (e) => {
           e.stopPropagation();
           if (idx <= 0) return;
+          const targetIdx = idx - 1;
           const next = [...state.positions];
-          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+          [next[targetIdx], next[idx]] = [next[idx], next[targetIdx]];
           state.positions = next;
           savePositions();
           renderPositions();
+          requestAnimationFrame(() => {
+            const moved = document.getElementById("positions-list").children[targetIdx];
+            if (moved) moved.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
         };
 
         card.querySelector("[data-move-down]").onclick = (e) => {
           e.stopPropagation();
           if (idx >= state.positions.length - 1) return;
+          const targetIdx = idx + 1;
           const next = [...state.positions];
-          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+          [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
           state.positions = next;
           savePositions();
           renderPositions();
+          requestAnimationFrame(() => {
+            const moved = document.getElementById("positions-list").children[targetIdx];
+            if (moved) moved.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
         };
 
         card.querySelector("[data-chart]").onclick = (e) => {
