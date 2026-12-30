@@ -13,11 +13,6 @@
     "alpha_cagr": -0.0592,
     "calibration": [
       {
-        "bucket": "50~55%",
-        "count": 0,
-        "actual_win_rate": null
-      },
-      {
         "bucket": "55~60%",
         "count": 271,
         "actual_win_rate": 0.5609

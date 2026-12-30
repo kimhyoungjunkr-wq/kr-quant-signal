@@ -57,9 +57,9 @@
             <span class="font-semibold whitespace-nowrap">최소 상승 확률 기준</span>
             <span id="prob-badge" class="font-mono font-bold tabular-nums text-sky-400 whitespace-nowrap">≥ 55%</span>
           </div>
-          <input id="prob-slider" type="range" min="50" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
+          <input id="prob-slider" type="range" min="55" max="75" step="1" value="55" class="w-full accent-sky-400 cursor-pointer" />
           <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums font-mono">
-            <span>50%</span><span>55%</span><span>60%</span><span>65%</span><span>70%</span><span>75%</span>
+            <span>55%</span><span>60%</span><span>65%</span><span>70%</span><span>75%</span>
           </div>
         </div>
 
@@ -443,7 +443,7 @@
         const w = parseInt(parsed?.horizonWeeks, 10);
         const p = parseInt(parsed?.minProb, 10);
         if (Number.isInteger(w) && w >= 1 && w <= 10 && Number.isInteger(p) && p >= 50 && p <= 75) {
-          return { horizonWeeks: w, minProb: p };
+          return { horizonWeeks: w, minProb: Math.max(55, p) };
         }
       } catch {}
       return null;

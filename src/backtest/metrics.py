@@ -84,7 +84,7 @@ def compute_metrics(
 
 def build_calibration_table(trades: pd.DataFrame) -> list[dict]:
     """Compare predicted probability buckets against realized out-of-sample win rates."""
-    bins = [(0.50, 0.55, "50~55%"), (0.55, 0.60, "55~60%"), (0.60, 0.65, "60~65%"), (0.65, 1.01, "65% 이상")]
+    bins = [(0.55, 0.60, "55~60%"), (0.60, 0.65, "60~65%"), (0.65, 1.01, "65% 이상")]
     rows: list[dict] = []
     for lo, hi, label in bins:
         sub = trades[(trades["predicted_prob"] >= lo) & (trades["predicted_prob"] < hi)]
