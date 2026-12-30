@@ -77,6 +77,7 @@
         <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
           <div class="text-[11px] min-w-0">
             <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
+            <div class="text-[10px] text-slate-400 mt-0.5 font-mono whitespace-nowrap">업데이트: 10:00 12:00 14:00 15:40</div>
             <div id="dirty-hint" class="hidden text-amber-400 font-semibold mt-0.5">변경됨 · 업데이트 클릭</div>
           </div>
           <button id="btn-apply-filter" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-500/20">
@@ -509,7 +510,7 @@
       if (toastTimer) clearTimeout(toastTimer);
     };
 
-    function buildStockCardHTML({ idx, name, code, isNew = false, price, change, changePct, prob, weeks, hist, threshold, stopPct, targetPct, stopPrice, targetPrice, extraMiddleHtml = "", extraFooterHtml = "" }) {
+    function buildStockCardHTML({ idx, name, code, isNew = false, price, change, changePct, prob, weeks, hist, threshold, stopPct, targetPct, stopPrice, targetPrice, extraMiddleHtml = "", extraFooterHtml = "", inlineChartBtn = false }) {
       const chg = fmtChange(change || 0, changePct || 0);
       const hasProb = typeof prob === "number" && !Number.isNaN(prob);
       const hasHist = Array.isArray(hist) && hist.length >= 2;
@@ -539,6 +540,33 @@
         ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/60 text-rose-400 text-[10px] font-extrabold tracking-wide leading-none">NEW</span>`
         : "";
 
+      const barrierRow = inlineChartBtn
+        ? `
+          <div class="flex items-center gap-1.5 text-xs">
+            <div class="flex-1 min-w-0 rounded-lg bg-slate-950 px-2 py-1.5 flex items-center justify-between gap-1">
+              <span class="text-slate-400 whitespace-nowrap text-[11px]">손절폭</span>
+              <span class="font-mono font-semibold text-blue-500 whitespace-nowrap">-${stopPct}%</span>
+            </div>
+            <div class="flex-1 min-w-0 rounded-lg bg-slate-950 px-2 py-1.5 flex items-center justify-between gap-1">
+              <span class="text-slate-400 whitespace-nowrap text-[11px]">익절폭</span>
+              <span class="font-mono font-semibold text-red-500 whitespace-nowrap">+${targetPct}%</span>
+            </div>
+            <button type="button" data-sig-chart class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-emerald-950/60 border border-emerald-500/50 text-emerald-400 text-xs font-semibold cursor-pointer whitespace-nowrap">차트</button>
+          </div>
+        `
+        : `
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5">
+              <div class="flex items-center justify-between gap-1"><span class="text-slate-400 whitespace-nowrap">예상 손절폭</span><span class="font-mono font-semibold text-blue-500 whitespace-nowrap">-${stopPct}%</span></div>
+              ${stopSub}
+            </div>
+            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5">
+              <div class="flex items-center justify-between gap-1"><span class="text-slate-400 whitespace-nowrap">예상 익절폭</span><span class="font-mono font-semibold text-red-500 whitespace-nowrap">+${targetPct}%</span></div>
+              ${targetSub}
+            </div>
+          </div>
+        `;
+
       return `
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
@@ -560,16 +588,7 @@
         </div>
         ${extraMiddleHtml}
         ${chartSection}
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="rounded-lg bg-slate-950 px-2.5 py-1.5">
-            <div class="flex items-center justify-between gap-1"><span class="text-slate-400 whitespace-nowrap">예상 손절폭</span><span class="font-mono font-semibold text-blue-500 whitespace-nowrap">-${stopPct}%</span></div>
-            ${stopSub}
-          </div>
-          <div class="rounded-lg bg-slate-950 px-2.5 py-1.5">
-            <div class="flex items-center justify-between gap-1"><span class="text-slate-400 whitespace-nowrap">예상 익절폭</span><span class="font-mono font-semibold text-red-500 whitespace-nowrap">+${targetPct}%</span></div>
-            ${targetSub}
-          </div>
-        </div>
+        ${barrierRow}
         ${extraFooterHtml}
       `;
     }
@@ -783,6 +802,7 @@
         const prob = s.probs[wKey];
         const hist = s.prob_history_20?.[wKey] || [prob];
         const bar = s.barriers?.[wKey] || { stop_pct: 5, target_pct: 10 };
+        const isNew = Array.isArray(hist) && hist.length >= 2 && prob >= state.minProb && hist[hist.length - 2] < state.minProb;
 
         const card = document.createElement("div");
         card.className = "rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 p-3.5 space-y-2.5 cursor-pointer transition-colors";
@@ -791,6 +811,7 @@
           idx,
           name: s.name,
           code: s.code,
+          isNew,
           price: s.price,
           change: s.change,
           changePct: s.change_pct,
@@ -799,8 +820,23 @@
           hist,
           threshold: state.minProb,
           stopPct: bar.stop_pct,
-          targetPct: bar.target_pct
+          targetPct: bar.target_pct,
+          inlineChartBtn: true
         });
+        const sigChartBtn = card.querySelector("[data-sig-chart]");
+        if (sigChartBtn) {
+          sigChartBtn.onclick = (e) => {
+            e.stopPropagation();
+            openChartModal({
+              code: s.code,
+              name: s.name,
+              weeks: state.horizonWeeks,
+              price: s.price,
+              change: s.change || 0,
+              changePct: s.change_pct || 0
+            });
+          };
+        }
         list.appendChild(card);
       });
     }
