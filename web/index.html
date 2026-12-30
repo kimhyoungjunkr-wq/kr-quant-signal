@@ -74,19 +74,23 @@
         </div>
 
         <!-- Bottom Apply Row -->
-        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
-          <div class="text-[11px] min-w-0">
-            <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
-            <div class="text-[10px] text-slate-400 mt-0.5 font-mono whitespace-nowrap">업데이트: 10:00 12:00 14:00 15:40</div>
-            <div id="dirty-hint" class="hidden text-amber-400 font-semibold mt-0.5">변경됨 · 업데이트 클릭</div>
+        <div class="pt-3 border-t border-slate-800/80 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] min-w-0">
+              <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
+              <div id="dirty-hint" class="hidden text-amber-400 font-semibold mt-0.5">변경됨 · 업데이트 클릭</div>
+            </div>
+            <button id="btn-apply-filter" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-500/20">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span>업데이트</span>
+            </button>
           </div>
-          <button id="btn-apply-filter" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-500/20">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <polyline points="21 3 21 9 15 9" />
-            </svg>
-            <span>업데이트</span>
-          </button>
+          <div class="text-[11px] text-slate-400">
+            업데이트: <strong class="text-slate-300 font-mono">10:00 · 12:00 · 14:00 · 15:40</strong>
+          </div>
         </div>
       </section>
 
@@ -542,16 +546,16 @@
 
       const barrierRow = inlineChartBtn
         ? `
-          <div class="flex items-center gap-1.5 text-xs">
-            <div class="flex-1 min-w-0 rounded-lg bg-slate-950 px-2 py-1.5 flex items-center justify-between gap-1">
-              <span class="text-slate-400 whitespace-nowrap text-[11px]">손절폭</span>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5 flex items-center gap-1.5">
+              <span class="text-slate-400 whitespace-nowrap">손절폭</span>
               <span class="font-mono font-semibold text-blue-500 whitespace-nowrap">-${stopPct}%</span>
             </div>
-            <div class="flex-1 min-w-0 rounded-lg bg-slate-950 px-2 py-1.5 flex items-center justify-between gap-1">
-              <span class="text-slate-400 whitespace-nowrap text-[11px]">익절폭</span>
+            <div class="rounded-lg bg-slate-950 px-2.5 py-1.5 flex items-center gap-1.5">
+              <span class="text-slate-400 whitespace-nowrap">익절폭</span>
               <span class="font-mono font-semibold text-red-500 whitespace-nowrap">+${targetPct}%</span>
             </div>
-            <button type="button" data-sig-chart class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-emerald-950/60 border border-emerald-500/50 text-emerald-400 text-xs font-semibold cursor-pointer whitespace-nowrap">차트</button>
+            <button type="button" data-sig-chart class="ml-auto shrink-0 px-3.5 py-1.5 rounded-lg bg-slate-950 hover:bg-emerald-950/60 border border-emerald-500/50 text-emerald-400 text-xs font-semibold cursor-pointer whitespace-nowrap">차트</button>
           </div>
         `
         : `
@@ -1182,36 +1186,69 @@
       window.scrollTo(0, y);
     }
 
-    function closeChartModal() {
-      document.getElementById("chart-modal").classList.add("hidden");
-      unlockBodyScroll();
+    let chartModalHistoryPushed = false;
+    let activeChartCode = null;
+    let activeChartWeeks = null;
+
+    function getTodayKstIso() {
+      return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
     }
 
-    function openChartModal({ code, name, weeks, price, change, changePct }) {
-      const normCode = String(code || "").trim().padStart(6, "0");
+    function closeChartModal(fromPopState = false) {
       const modal = document.getElementById("chart-modal");
+      if (!modal.classList.contains("hidden")) {
+        modal.classList.add("hidden");
+      }
+      activeChartCode = null;
+      activeChartWeeks = null;
+      unlockBodyScroll();
+      if (chartModalHistoryPushed) {
+        chartModalHistoryPushed = false;
+        if (!fromPopState) {
+          history.back();
+        }
+      }
+    }
+
+    function renderChartModalContent({ code, name, weeks, price, change, changePct }) {
+      const normCode = String(code || "").trim().padStart(6, "0");
       const emptyEl = document.getElementById("cm-empty");
       const wrapEl = document.getElementById("cm-canvas-wrap");
       const chg = fmtChange(change || 0, changePct || 0);
       const dispWeeks = Math.max(1, Math.min(10, parseInt(weeks, 10) || state.horizonWeeks));
       const days = dispWeeks * 5;
 
+      const rawAll = chartsData?.tickers?.[normCode] || chartsData?.tickers?.[String(code || "").trim()] || null;
+      const todayIso = getTodayKstIso();
+      const rawBars = rawAll ? rawAll.filter(b => String(b[0]) <= todayIso) : null;
+
+      let dispPrice = price;
+      let dispChg = chg;
+      if (rawBars && rawBars.length >= 1) {
+        const lastBar = rawBars[rawBars.length - 1];
+        const lastClose = Number(lastBar[4]);
+        if (Number.isFinite(lastClose) && lastClose > 0) {
+          dispPrice = Math.round(lastClose);
+          if (rawBars.length >= 2 && Number(rawBars[rawBars.length - 2][4]) > 0) {
+            const prevClose = Number(rawBars[rawBars.length - 2][4]);
+            const diff = Math.round(lastClose - prevClose);
+            const pct = +(((lastClose - prevClose) / prevClose) * 100).toFixed(2);
+            dispChg = fmtChange(diff, pct);
+          }
+        }
+      }
+
       document.getElementById("cm-name").textContent = name || normCode;
       document.getElementById("cm-code").textContent = normCode;
-      document.getElementById("cm-price").textContent = `${fmtNum(price)}원`;
+      document.getElementById("cm-price").textContent = `${fmtNum(dispPrice)}원`;
       const cEl = document.getElementById("cm-change");
-      cEl.textContent = chg.short;
-      cEl.className = `font-mono font-semibold tabular-nums ${chg.cls}`;
-      document.getElementById("cm-period").textContent = `최근 ${dispWeeks}주 (${days}영업일 전 ~ 오늘)`;
+      cEl.textContent = dispChg.short;
+      cEl.className = `font-mono font-semibold tabular-nums ${dispChg.cls}`;
 
-      const rawAll = chartsData?.tickers?.[normCode] || chartsData?.tickers?.[String(code || "").trim()] || null;
-      const todayIso = signalsData?.market?.as_of_date || new Date().toISOString().slice(0, 10);
-      const rawBars = rawAll ? rawAll.filter(b => String(b[0]) <= todayIso) : null;
       if (!rawBars || rawBars.length < 2) {
+        document.getElementById("cm-period").textContent = `최근 ${dispWeeks}주 (${days}영업일 전 ~ 오늘)`;
         emptyEl.classList.remove("hidden");
         wrapEl.classList.add("hidden");
-        modal.classList.remove("hidden");
-        lockBodyScroll();
         return;
       }
 
@@ -1224,14 +1261,45 @@
 
       emptyEl.classList.add("hidden");
       wrapEl.classList.remove("hidden");
-      modal.classList.remove("hidden");
-      lockBodyScroll();
 
       // Size wrap to fit viewport without inner scroll while preserving exact 3:1:1:1 panel ratios
       const targetH = Math.max(320, Math.min(540, Math.round(window.innerHeight - 120)));
       wrapEl.style.height = `${targetH}px`;
 
       requestAnimationFrame(() => drawStockChart(rawBars, days));
+    }
+
+    function openChartModal({ code, name, weeks, price, change, changePct }) {
+      const normCode = String(code || "").trim().padStart(6, "0");
+      const dispWeeks = Math.max(1, Math.min(10, parseInt(weeks, 10) || state.horizonWeeks));
+      const modal = document.getElementById("chart-modal");
+      const wasHidden = modal.classList.contains("hidden");
+
+      activeChartCode = normCode;
+      activeChartWeeks = dispWeeks;
+      renderChartModalContent({ code: normCode, name, weeks: dispWeeks, price, change, changePct });
+
+      modal.classList.remove("hidden");
+      lockBodyScroll();
+      if (wasHidden && !chartModalHistoryPushed) {
+        history.pushState({ chartModalOpen: true }, "");
+        chartModalHistoryPushed = true;
+      }
+
+      // Refresh latest charts.json so intraday scheduled updates appear even without manual reload
+      fetch(`./data/charts.json?t=${Date.now()}`, { cache: "no-store" })
+        .then(r => (r && r.ok ? r.json() : null))
+        .then(latest => {
+          if (!latest?.tickers) return;
+          chartsData = latest;
+          syncPricesFromCharts();
+          renderSignals();
+          renderPositions();
+          if (activeChartCode === normCode && !modal.classList.contains("hidden")) {
+            renderChartModalContent({ code: normCode, name, weeks: dispWeeks, price, change, changePct });
+          }
+        })
+        .catch(() => {});
     }
 
     function drawStockChart(rawBars, visibleDays) {
@@ -1863,12 +1931,17 @@
       document.getElementById("detail-modal").classList.add("hidden");
       openAddPos(state.selected, state.selectedModalWeeks);
     };
-    document.getElementById("cm-close").onclick = closeChartModal;
+    document.getElementById("cm-close").onclick = () => closeChartModal(false);
     document.getElementById("chart-modal").onclick = (e) => {
       if (e.target.id === "chart-modal") {
-        closeChartModal();
+        closeChartModal(false);
       }
     };
+    window.addEventListener("popstate", () => {
+      if (chartModalHistoryPushed || !document.getElementById("chart-modal").classList.contains("hidden")) {
+        closeChartModal(true);
+      }
+    });
     document.getElementById("chart-modal").addEventListener("touchmove", (e) => {
       e.preventDefault();
     }, { passive: false });
