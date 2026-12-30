@@ -211,8 +211,8 @@
     </div>
 
     <!-- Add / Edit Position Modal -->
-    <div id="add-pos-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end justify-center">
-      <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl bg-slate-900 border-t border-slate-800 p-5 space-y-3 text-xs">
+    <div id="add-pos-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end justify-center overscroll-contain">
+      <div class="w-full max-w-md max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-3xl bg-slate-900 border-t border-slate-800 p-5 space-y-3 text-xs">
         <div class="flex items-center justify-between gap-2">
           <h3 id="ap-title" class="text-base font-bold min-w-0 truncate">보유종목 추가</h3>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -1822,6 +1822,7 @@
       document.getElementById("ap-custom-wrap").classList.toggle("hidden", sel.value !== CUSTOM_STOCK_VAL);
       updateAddPosPreview();
       document.getElementById("add-pos-modal").classList.remove("hidden");
+      lockBodyScroll();
     }
 
     function openEditPos(p) {
@@ -1853,6 +1854,7 @@
       document.getElementById("ap-custom-wrap").classList.toggle("hidden", sel.value !== CUSTOM_STOCK_VAL);
       updateAddPosPreview();
       document.getElementById("add-pos-modal").classList.remove("hidden");
+      lockBodyScroll();
     }
 
     function renderAll() {
@@ -1912,7 +1914,15 @@
     document.getElementById("ap-close").onclick = () => {
       state.editingId = null;
       document.getElementById("add-pos-modal").classList.add("hidden");
+      unlockBodyScroll();
     };
+    const addPosModalEl = document.getElementById("add-pos-modal");
+    addPosModalEl.addEventListener("touchmove", (e) => {
+      if (e.target === addPosModalEl) e.preventDefault();
+    }, { passive: false });
+    addPosModalEl.addEventListener("wheel", (e) => {
+      if (e.target === addPosModalEl) e.preventDefault();
+    }, { passive: false });
     document.getElementById("ap-stock").onchange = syncSelectedStockInputs;
     ["ap-price", "ap-qty", "ap-weeks", "ap-custom-name", "ap-custom-code", "ap-custom-price"].forEach(id => {
       const el = document.getElementById(id);
@@ -1972,6 +1982,7 @@
         state.editingId = null;
         savePositions();
         document.getElementById("add-pos-modal").classList.add("hidden");
+        unlockBodyScroll();
         renderPositions();
         showToast(`${name} 수정·저장되었습니다`);
       } else {
@@ -1987,6 +1998,7 @@
         });
         savePositions();
         document.getElementById("add-pos-modal").classList.add("hidden");
+        unlockBodyScroll();
         renderPositions();
         switchTab("positions");
         const matchedAfter = findSignalStock(code, name);
