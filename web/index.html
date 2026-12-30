@@ -52,15 +52,6 @@
           </div>
         </div>
 
-        <!-- Period Selection (full width) -->
-        <div class="pt-3 border-t border-slate-800">
-          <div class="flex items-center justify-between text-xs mb-2 gap-2">
-            <span class="font-semibold whitespace-nowrap">보유·예측 기간 (1~10주)</span>
-            <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400 whitespace-nowrap">4주 (20영업일)</span>
-          </div>
-          <div id="week-chips" class="grid grid-cols-5 gap-1.5"></div>
-        </div>
-
         <!-- Probability Threshold (full width) -->
         <div class="pt-3 border-t border-slate-800">
           <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
@@ -73,13 +64,22 @@
           </div>
         </div>
 
+        <!-- Period Selection (full width) -->
+        <div class="pt-3 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs mb-2 gap-2">
+            <span class="font-semibold whitespace-nowrap">보유·예측 기간 (1~10주)</span>
+            <span id="horizon-badge" class="font-mono font-bold tabular-nums text-sky-400 whitespace-nowrap">4주 (20영업일)</span>
+          </div>
+          <div id="week-chips" class="grid grid-cols-5 gap-1.5"></div>
+        </div>
+
         <!-- Bottom Apply Row -->
         <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
           <div class="text-[11px] min-w-0">
             <span class="text-slate-400">적용 기준: <strong id="applied-summary" class="text-slate-200 font-mono">4주 · ≥ 55%</strong></span>
             <div id="dirty-hint" class="hidden text-amber-400 font-semibold mt-0.5">변경됨 · 업데이트 클릭</div>
           </div>
-          <button id="btn-apply-filter" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
+          <button id="btn-apply-filter" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-500/20">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
               <polyline points="21 3 21 9 15 9" />
@@ -605,6 +605,7 @@
         if (bRes && bRes.ok) backtestData = await bRes.json();
         if (gRes && gRes.ok) briefingData = await gRes.json();
         if (cRes && cRes.ok) chartsData = await cRes.json();
+        syncPricesFromCharts();
       } catch (e) {
         document.getElementById("data-mode-badge").textContent = "데이터 대기중";
       }
@@ -679,16 +680,49 @@
       applyBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-500/20";
     }
 
+    function syncPricesFromCharts() {
+      if (!signalsData || !chartsData?.tickers) return;
+      const syncList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(s => {
+          const code = String(s.code || "").trim().padStart(6, "0");
+          const bars = chartsData.tickers[code] || chartsData.tickers[String(s.code || "").trim()];
+          if (!Array.isArray(bars) || !bars.length) return;
+          const last = bars[bars.length - 1];
+          const prev = bars.length >= 2 ? bars[bars.length - 2] : null;
+          const curClose = Number(last[4]);
+          if (!Number.isFinite(curClose) || curClose <= 0) return;
+          s.price = Math.round(curClose);
+          if (prev && Number(prev[4]) > 0) {
+            const prevClose = Number(prev[4]);
+            s.change = Math.round(curClose - prevClose);
+            s.change_pct = +(((curClose - prevClose) / prevClose) * 100).toFixed(2);
+          }
+        });
+      };
+      syncList(signalsData.recommendations);
+      syncList(signalsData.universe_signals);
+      syncList(signalsData.all_signals);
+    }
+
     async function applyFilterSettings() {
       const changed = state.draftHorizonWeeks !== state.horizonWeeks || state.draftMinProb !== state.minProb;
       const applyBtn = document.getElementById("btn-apply-filter");
       applyBtn.disabled = true;
       try {
-        const res = await fetch(`./data/signals.json?t=${Date.now()}`, { cache: "no-store" });
+        const ts = Date.now();
+        const [res, cRes] = await Promise.all([
+          fetch(`./data/signals.json?t=${ts}`, { cache: "no-store" }),
+          fetch(`./data/charts.json?t=${ts}`, { cache: "no-store" }).catch(() => null)
+        ]);
         if (res && res.ok) {
           signalsData = await res.json();
           document.getElementById("data-mode-badge").textContent = "실시간 데이터";
         }
+        if (cRes && cRes.ok) {
+          chartsData = await cRes.json();
+        }
+        syncPricesFromCharts();
       } catch {}
       applyBtn.disabled = false;
 
@@ -707,7 +741,7 @@
 
       showToast(changed
         ? `적용·저장됨 (${state.horizonWeeks}주 · ≥ ${state.minProb}%)`
-        : `최신 기준으로 업데이트됨 (${state.horizonWeeks}주 · ≥ ${state.minProb}%)`);
+        : `최신 가격·기준 업데이트됨 (${state.horizonWeeks}주 · ≥ ${state.minProb}%)`);
     }
 
     function renderSignals() {
