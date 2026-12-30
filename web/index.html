@@ -1661,7 +1661,7 @@
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="font-semibold text-slate-200 whitespace-nowrap">시그널 예측 데이터 (${weeks}주 · ${weeks * 5}영업일)</span>
+              <span class="font-semibold text-slate-200 whitespace-nowrap">시그널 예측 데이터 (${weeks}주)</span>
               ${signalStock.rule_pass === false ? `<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap">추세필터 외</span>` : ""}
             </div>
             <span class="font-mono font-bold text-sm text-sky-400 tabular-nums shrink-0">${hasProb ? `${prob.toFixed(1)}%` : "-"}</span>
