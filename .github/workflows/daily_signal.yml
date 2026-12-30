@@ -14,14 +14,6 @@ on:
         description: "최소 상승 확률 임계값 (예: 0.55)"
         required: false
         default: "0.55"
-      notify_channel:
-        description: "알림 방식 (gemini_briefing 또는 kakao)"
-        required: false
-        type: choice
-        default: "gemini_briefing"
-        options:
-          - gemini_briefing
-          - kakao
 
 permissions:
   contents: write
@@ -61,22 +53,13 @@ jobs:
         run: |
           python -m src.cli collect
 
-      - name: Generate daily signals & send notification
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
-          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
-          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+      - name: Generate daily signals
         run: |
           HORIZON="${{ github.event.inputs.horizon_weeks || '4' }}"
           MIN_PROB="${{ github.event.inputs.min_probability || '0.55' }}"
-          CHANNEL="${{ github.event.inputs.notify_channel || 'gemini_briefing' }}"
           python -m src.cli signal \
             --horizon-weeks "$HORIZON" \
             --min-prob "$MIN_PROB" \
-            --notify-channel "$CHANNEL" \
-            --notify \
             --check-trading-day
 
       - name: Upload PWA static site artifact

@@ -163,31 +163,13 @@
           <div id="calib-bars" class="space-y-2 text-xs"></div>
         </div>
       </section>
-
-      <!-- TAB 4: NOTIFY & SETTINGS -->
-      <section id="tab-notify" class="hidden space-y-3">
-        <h2 class="text-sm font-bold">알림 방식 (2택: 제미나이 브리핑 / 카카오톡)</h2>
-        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 grid grid-cols-2 gap-2 text-xs">
-          <button id="ch-gemini" class="py-2.5 px-3 rounded-xl font-semibold bg-sky-500 text-slate-950">제미나이 AI 브리핑</button>
-          <button id="ch-kakao" class="py-2.5 px-3 rounded-xl font-semibold bg-slate-950 text-slate-400 border border-slate-800">카카오톡 알림</button>
-        </div>
-        <div id="card-gemini" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-          <div class="text-xs font-semibold text-sky-400">Gemini AI 모닝 브리핑 (Google Drive daily_briefing.md 연동)</div>
-          <pre id="gemini-preview" class="whitespace-pre-wrap text-xs leading-relaxed font-sans bg-slate-950 border border-slate-800 rounded-xl p-3"></pre>
-        </div>
-        <div id="card-kakao" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-          <div class="text-xs font-semibold text-amber-400">카카오톡 '나와의 채팅' 미리보기</div>
-          <pre id="kakao-preview" class="whitespace-pre-wrap text-xs leading-relaxed font-sans bg-slate-950 border border-slate-800 rounded-xl p-3"></pre>
-        </div>
-      </section>
     </main>
 
     <!-- Bottom Tab Navigation -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-slate-900 border-t border-slate-800 grid grid-cols-4 text-xs">
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-slate-900 border-t border-slate-800 grid grid-cols-3 text-xs">
       <button data-tab="signals" class="tab-btn py-2.5 flex flex-col items-center gap-1 font-semibold text-sky-400"><span>시그널</span></button>
       <button data-tab="positions" class="tab-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><span>보유종목</span></button>
       <button data-tab="backtest" class="tab-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><span>백테스트</span></button>
-      <button data-tab="notify" class="tab-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><span>알림·설정</span></button>
     </nav>
 
     <!-- Stock Detail Modal -->
@@ -346,7 +328,6 @@
 
     let signalsData = null;
     let backtestData = null;
-    let briefingData = null;
     let chartsData = null;
     let toastTimer = null;
     let undoHandler = null;
@@ -605,10 +586,9 @@
 
       try {
         const ts = Date.now();
-        const [sRes, bRes, gRes, cRes] = await Promise.all([
+        const [sRes, bRes, cRes] = await Promise.all([
           fetch(`./data/signals.json?t=${ts}`, { cache: "no-store" }),
           fetch(`./data/backtest.json?t=${ts}`, { cache: "no-store" }).catch(() => null),
-          fetch(`./data/briefing.json?t=${ts}`, { cache: "no-store" }).catch(() => null),
           fetch(`./data/charts.json?t=${ts}`, { cache: "no-store" }).catch(() => null)
         ]);
         if (sRes && sRes.ok) {
@@ -622,7 +602,6 @@
           document.getElementById("data-mode-badge").textContent = "실시간 데이터";
         }
         if (bRes && bRes.ok) backtestData = await bRes.json();
-        if (gRes && gRes.ok) briefingData = await gRes.json();
         if (cRes && cRes.ok) chartsData = await cRes.json();
         syncPricesFromCharts();
       } catch (e) {
@@ -752,7 +731,6 @@
       renderControls();
       renderSignals();
       renderPositions();
-      renderNotify();
 
       const listEl = document.getElementById("signal-list");
       listEl.classList.add("ring-2", "ring-sky-400/60");
@@ -1035,21 +1013,6 @@
         const pct = c.actual_win_rate != null ? (c.actual_win_rate * 100).toFixed(1) : "-";
         return `<div class="flex items-center gap-2"><span class="w-16 text-slate-400">${c.bucket}</span><div class="flex-1 h-2 rounded-full bg-slate-950 overflow-hidden"><div class="h-full bg-sky-400" style="width:${c.actual_win_rate ? c.actual_win_rate * 100 : 0}%"></div></div><span class="w-14 text-right font-mono">${pct}%</span></div>`;
       }).join("");
-    }
-
-    function renderNotify() {
-      document.getElementById("gemini-preview").textContent = briefingData?.markdown || "아직 생성된 제미나이 브리핑이 없습니다. `python -m src.cli signal --notify` 실행 후 자동 표시됩니다.";
-      if (signalsData) {
-        const w = state.horizonWeeks;
-        const wKey = String(w);
-        const recs = (signalsData.universe_signals || [])
-          .filter(s => (s.probs?.[wKey] || 0) >= state.minProb)
-          .sort((a, b) => (b.probs?.[wKey] || 0) - (a.probs?.[wKey] || 0))
-          .slice(0, 3);
-        let k = `[퀀트 시그널] ${signalsData.market.as_of_date}\n보유 ${w}주 | 기준 ≥ ${state.minProb}%\n\n`;
-        k += recs.length ? recs.map((s, i) => `${i + 1}. ${s.name}(${s.code}) ${s.probs[wKey]}%`).join("\n") : "충족 종목 없음 — 현금 보유 권장";
-        document.getElementById("kakao-preview").textContent = k;
-      }
     }
 
     function openModal(s, weeksOverride = null, options = {}) {
@@ -1897,7 +1860,6 @@
       renderSignals();
       renderPositions();
       renderBacktest();
-      renderNotify();
     }
 
     const handleSlider = (e) => {
@@ -1917,7 +1879,7 @@
         x.classList.toggle("text-slate-400", !active);
       });
       document.getElementById("control-panel").classList.toggle("hidden", state.tab === "positions");
-      ["signals", "positions", "backtest", "notify"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", state.tab !== t));
+      ["signals", "positions", "backtest"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", state.tab !== t));
     }
 
     document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -2031,15 +1993,6 @@
         const pnlInfo = fmtPnl((curPx - buyPrice) * qty, ((curPx - buyPrice) / buyPrice) * 100);
         showToast(`${name} 추가·저장 (${pnlInfo.text})`);
       }
-    };
-
-    document.getElementById("ch-gemini").onclick = () => {
-      document.getElementById("card-gemini").classList.remove("hidden");
-      document.getElementById("card-kakao").classList.add("hidden");
-    };
-    document.getElementById("ch-kakao").onclick = () => {
-      document.getElementById("card-kakao").classList.remove("hidden");
-      document.getElementById("card-gemini").classList.add("hidden");
     };
 
     loadData();

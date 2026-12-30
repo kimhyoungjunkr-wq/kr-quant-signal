@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, field_validator
@@ -50,14 +49,6 @@ class RulesConfig(BaseModel):
     max_volatility_20d: float = Field(default=0.08, gt=0)
 
 
-class NotifyConfig(BaseModel):
-    channel: Literal["gemini_briefing", "kakao"] = "gemini_briefing"
-    gemini_model: str = "gemini-2.5-flash"
-    gdrive_folder_id: str = "1lJRcRliKYb-wuBv2tikmOpXtFvFa0-pu"
-    gdrive_briefing_filename: str = "daily_briefing.md"
-    pwa_url: str = ""
-
-
 class BacktestConfig(BaseModel):
     initial_train_years: int = Field(default=4, ge=1, le=10)
     step_months: int = Field(default=6, ge=1, le=24)
@@ -71,7 +62,6 @@ class StrategyConfig(BaseModel):
     prediction: PredictionConfig = Field(default_factory=PredictionConfig)
     portfolio: PortfolioConfig = Field(default_factory=PortfolioConfig)
     rules: RulesConfig = Field(default_factory=RulesConfig)
-    notify: NotifyConfig = Field(default_factory=NotifyConfig)
     backtest: BacktestConfig = Field(default_factory=BacktestConfig)
 
 
@@ -79,7 +69,6 @@ def load_config(
     path: str | Path = "config/strategy.yaml",
     horizon_weeks: int | None = None,
     min_probability: float | None = None,
-    notify_channel: Literal["gemini_briefing", "kakao"] | None = None,
 ) -> StrategyConfig:
     """Load YAML config and apply optional runtime overrides."""
     cfg_path = Path(path)
@@ -93,8 +82,5 @@ def load_config(
     if min_probability is not None:
         cfg.prediction = cfg.prediction.model_copy(update={"min_probability": min_probability})
         PredictionConfig.model_validate(cfg.prediction.model_dump())
-    if notify_channel is not None:
-        cfg.notify = cfg.notify.model_copy(update={"channel": notify_channel})
-        NotifyConfig.model_validate(cfg.notify.model_dump())
 
     return cfg

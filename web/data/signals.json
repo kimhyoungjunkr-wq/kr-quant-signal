@@ -3,9 +3,7 @@
   "config": {
     "horizon_weeks": 4,
     "min_probability": 0.55,
-    "daily_top_n": 3,
-    "notify_channel": "gemini_briefing",
-    "pwa_url": "https://rosso-juny.github.io/kr-quant-signal/"
+    "daily_top_n": 3
   },
   "market": {
     "as_of_date": "2026-12-29",

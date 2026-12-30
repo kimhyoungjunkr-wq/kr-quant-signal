@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kr-quant-signal"
 version = "0.1.0"
-description = "국내 주식(KOSPI200 + 주요 ETF) 규칙형 퀀트 + ML 확률 예측 반자동 트레이딩 시그널 및 모바일 PWA/알림 시스템"
+description = "국내 주식(KOSPI200 + 주요 ETF) 규칙형 퀀트 + ML 확률 예측 반자동 트레이딩 시그널 및 모바일 PWA 시스템"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,9 +22,6 @@ dependencies = [
     "pykrx>=1.0.45",
     "yfinance>=0.2.40",
     "quantstats>=0.0.62",
-    "google-genai>=1.0.0",
-    "google-api-python-client>=2.150",
-    "google-auth>=2.35",
     "holidays>=0.60",
 ]
 

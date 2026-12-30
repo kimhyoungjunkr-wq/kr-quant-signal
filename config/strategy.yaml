@@ -22,13 +22,6 @@ rules:
   max_daily_return_abs: 0.25                 # 전일 상한가/하한가 급등락 제외
   max_volatility_20d: 0.08                   # 일간 변동성 8% 초과 극단 종목 제외
 
-notify:
-  channel: "gemini_briefing"                 # 알림 방식 2택: "gemini_briefing" | "kakao"
-  gemini_model: "gemini-2.5-flash"           # 제미나이 브리핑 사용 모델
-  gdrive_folder_id: "1lJRcRliKYb-wuBv2tikmOpXtFvFa0-pu"  # Google Drive '08 트레이딩 프로그램' 폴더 ID
-  gdrive_briefing_filename: "daily_briefing.md"          # 매일 자동 덮어쓰기 → 휴대폰 Gemini 앱 예약 작업이 읽는 파일
-  pwa_url: "https://rosso-juny.github.io/kr-quant-signal/"  # GitHub Pages 모바일 PWA 주소
-
 backtest:
   initial_train_years: 4                     # Walk-Forward 초기 학습 기간 (년)
   step_months: 6                             # 재학습 주기 (개월)

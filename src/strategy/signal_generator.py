@@ -193,8 +193,6 @@ def generate_daily_signals(
             "horizon_weeks": cfg.prediction.horizon_weeks,
             "min_probability": cfg.prediction.min_probability,
             "daily_top_n": cfg.portfolio.daily_top_n,
-            "notify_channel": cfg.notify.channel,
-            "pwa_url": cfg.notify.pwa_url,
         },
         "market": market,
         "market_flows": _summarize_market_flows(market_flows_df, sorted(models_by_week.keys())),

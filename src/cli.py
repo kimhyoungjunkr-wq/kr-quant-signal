@@ -1,4 +1,4 @@
-"""CLI entrypoint for kr-quant-signal: collect, train, backtest, signal, and notify."""
+"""CLI entrypoint for kr-quant-signal: collect, train, backtest, and signal."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from src.data.calendar import is_krx_trading_day
 from src.data.collector import collect_all
 from src.data.storage import DataStore
 from src.features.pipeline import build_feature_table
-from src.notify.base import create_notifier
 from src.strategy.model import (
     compute_triple_barrier_labels,
     load_horizon_model,
@@ -121,7 +120,6 @@ def cmd_signal(args: argparse.Namespace) -> None:
         args.config,
         horizon_weeks=args.horizon_weeks,
         min_probability=args.min_prob,
-        notify_channel=args.notify_channel,
     )
     store = DataStore(args.data_dir)
     feat_df = _load_features(store)
@@ -150,12 +148,7 @@ def cmd_signal(args: argparse.Namespace) -> None:
     charts_path.write_text(json.dumps(charts_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     logger.info("Wrote charts JSON to %s (%d tickers)", charts_path, len(charts_payload["tickers"]))
 
-    if args.notify:
-        notifier = create_notifier(cfg)
-        res = notifier.send(payload, dry_run=args.dry_run)
-        print(json.dumps(res, ensure_ascii=False, indent=2))
-    else:
-        print(json.dumps(payload["recommendations"], ensure_ascii=False, indent=2))
+    print(json.dumps(payload["recommendations"], ensure_ascii=False, indent=2))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -182,12 +175,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_bt.add_argument("--report", default=None, help="Optional quantstats HTML output path")
     p_bt.set_defaults(func=cmd_backtest)
 
-    p_sig = sub.add_parser("signal", help="Generate daily signals, export PWA JSON, and optionally notify")
+    p_sig = sub.add_parser("signal", help="Generate daily signals and export PWA JSON")
     p_sig.add_argument("--horizon-weeks", type=int, default=None)
     p_sig.add_argument("--min-prob", type=float, default=None)
-    p_sig.add_argument("--notify-channel", choices=["gemini_briefing", "kakao"], default=None)
-    p_sig.add_argument("--notify", action="store_true")
-    p_sig.add_argument("--dry-run", action="store_true")
     p_sig.add_argument("--check-trading-day", action="store_true")
     p_sig.set_defaults(func=cmd_signal)
 
