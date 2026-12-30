@@ -1,0 +1,59 @@
+name: Refresh Intraday Prices & Deploy PWA
+
+on:
+  schedule:
+    # Mon-Fri KST (UTC = KST - 9h):
+    # 10:00 KST -> 01:00 UTC
+    # 12:00 KST -> 03:00 UTC
+    # 14:00 KST -> 05:00 UTC
+    # 15:40 KST -> 06:40 UTC
+    - cron: "0 1 * * 1-5"
+    - cron: "0 3 * * 1-5"
+    - cron: "0 5 * * 1-5"
+    - cron: "40 6 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh charts.json (intraday/close OHLCV)
+        run: python scripts/refresh_charts.py
+
+      - name: Commit updated charts.json if changed
+        run: |
+          if git diff --quiet web/data/charts.json; then
+            echo "No changes in web/data/charts.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/charts.json
+          git commit -m "chore: refresh intraday OHLCV prices (charts.json)"
+          git push origin main
+
+      - name: Upload PWA static site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy Mobile PWA to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
