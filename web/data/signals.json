@@ -1,5 +1,6 @@
 {
   "generated_at_utc": "2026-12-29T11:42:16Z",
+  "model_updated_at": "2026-12-29",
   "config": {
     "horizon_weeks": 4,
     "min_probability": 0.55,

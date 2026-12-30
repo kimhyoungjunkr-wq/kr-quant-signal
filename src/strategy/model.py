@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import joblib
@@ -110,6 +111,7 @@ class HorizonModelArtifact:
     model: lgb.LGBMClassifier
     calibrator: IsotonicRegression | None
     feature_importances: dict[str, float]
+    trained_at_utc: str = ""
 
 
 def train_horizon_model(
@@ -175,6 +177,7 @@ def train_horizon_model(
         model=clf,
         calibrator=calibrator,
         feature_importances=imp,
+        trained_at_utc=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     )
 
 

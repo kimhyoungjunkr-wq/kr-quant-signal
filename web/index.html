@@ -18,7 +18,7 @@
           <div class="flex items-center gap-2">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             <h1 class="text-base font-bold tracking-tight">K-Quant Signal</h1>
-            <span id="data-mode-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">로딩중</span>
+            <span id="data-mode-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium font-mono tabular-nums whitespace-nowrap">로딩중</span>
           </div>
           <p id="as-of-label" class="text-xs text-slate-400 mt-0.5">KOSPI200 + 주요 ETF</p>
         </div>
@@ -607,6 +607,13 @@
       `;
     }
 
+    function formatModelBadge(data) {
+      const raw = String(data?.model_updated_at || data?.market?.as_of_date || data?.generated_at_utc || "").trim();
+      const m = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return "Model:-";
+      return `Model:${m[1].slice(2)}${m[2]}${m[3]}`;
+    }
+
     async function loadData() {
       state.positions = loadPositions();
       const savedSettings = loadSettings();
@@ -632,7 +639,7 @@
             state.draftHorizonWeeks = state.horizonWeeks;
             state.draftMinProb = state.minProb;
           }
-          document.getElementById("data-mode-badge").textContent = "실시간 데이터";
+          document.getElementById("data-mode-badge").textContent = formatModelBadge(signalsData);
         }
         if (bRes && bRes.ok) backtestData = await bRes.json();
         if (cRes && cRes.ok) chartsData = await cRes.json();
@@ -748,7 +755,7 @@
         ]);
         if (res && res.ok) {
           signalsData = await res.json();
-          document.getElementById("data-mode-badge").textContent = "실시간 데이터";
+          document.getElementById("data-mode-badge").textContent = formatModelBadge(signalsData);
         }
         if (cRes && cRes.ok) {
           chartsData = await cRes.json();

@@ -187,8 +187,16 @@ def generate_daily_signals(
     recommendations.sort(key=lambda x: x["probs"].get(active_w, 0.0), reverse=True)
     recommendations = recommendations[: cfg.portfolio.daily_top_n]
 
+    trained_dates = [
+        str(getattr(m, "trained_at_utc", "") or "")[:10]
+        for m in models_by_week.values()
+        if getattr(m, "trained_at_utc", "")
+    ]
+    model_updated_at = max(trained_dates) if trained_dates else str(market.get("as_of_date", ""))
+
     return {
         "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "model_updated_at": model_updated_at,
         "config": {
             "horizon_weeks": cfg.prediction.horizon_weeks,
             "min_probability": cfg.prediction.min_probability,
